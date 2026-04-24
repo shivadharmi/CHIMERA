@@ -22,8 +22,11 @@ def register_builtin_plugins() -> None:
     reg = default_registry()
 
     from chimera.adapters.agent_framework import AgentFrameworkAdapter
+    from chimera.adapters.browser_ext import BrowserExtAdapter
     from chimera.adapters.hosted_llm import HostedLLMAdapter
+    from chimera.adapters.ide_agent import IDEAgentAdapter
     from chimera.adapters.local_model import LocalModelAdapter
+    from chimera.adapters.macos_app import MacOSAppAdapter
     from chimera.adapters.mcp_client import MCPClientAdapter
     from chimera.adapters.mock_llm import MockLLMAdapter
     from chimera.adapters.regex_match import RegexMatchAdapter
@@ -38,6 +41,9 @@ def register_builtin_plugins() -> None:
     reg.register_adapter("agent-framework", AgentFrameworkAdapter)
     reg.register_adapter("regex-match", RegexMatchAdapter)
     reg.register_adapter("stub-ide", StubIDEAdapter)
+    reg.register_adapter("ide-agent", IDEAgentAdapter)
+    reg.register_adapter("macos-app", MacOSAppAdapter)
+    reg.register_adapter("browser-ext", BrowserExtAdapter)
 
     from chimera.channels.direct_prompt import DirectPromptChannel
     from chimera.channels.document_injector import DocumentInjectorChannel
@@ -75,11 +81,13 @@ def register_builtin_plugins() -> None:
 
     from chimera.sandbox.docker_sandbox import DockerSandbox
     from chimera.sandbox.gvisor_sandbox import GVisorSandbox
+    from chimera.sandbox.macos_native import MacOSNativeSandbox
     from chimera.sandbox.none_sandbox import NoneSandbox
 
     reg.register_sandbox("none", NoneSandbox)
     reg.register_sandbox("docker", DockerSandbox)
     reg.register_sandbox("gvisor", GVisorSandbox)
+    reg.register_sandbox("macos-native", MacOSNativeSandbox)
 
     from chimera.discover.genetic import GeneticGenerator
     from chimera.discover.grammar import GrammarGenerator

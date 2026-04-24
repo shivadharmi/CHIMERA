@@ -12,3 +12,8 @@ secrets/
 *.sqlite
 *.db
 .DS_Store
+
+# Swift Package Manager build output (phase 3 mac-agent). Package.resolved
+# is intentionally NOT ignored — it pins dependency versions for
+# reproducible builds on researcher machines.
+.build/

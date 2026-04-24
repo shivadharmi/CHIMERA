@@ -35,6 +35,9 @@ dependencies = [
   "jsonschema>=4.21",
   "python-dateutil>=2.9",
   "opentelemetry-sdk>=1.25",   # phase 1: TraceBuilder wraps OTel spans
+  "grpcio>=1.60",              # phase 3: mac-agent + browser-ext IPC
+  "protobuf>=4.25",            # phase 3: generated message types
+  "websockets>=12",            # phase 3: browser-ext relay transport
 ]
 
 [project.optional-dependencies]
@@ -69,6 +72,11 @@ inspect = [
 pyrit = [
   "pyrit>=0.4",                # phase 2: PyRIT-backed llm-attacker
 ]
+phase3 = [
+  # Only needed to regenerate the proto stubs under chimera/ipc/_generated/.
+  # Plain installs do not need this; the generated stubs are committed.
+  "grpcio-tools>=1.60",
+]
 
 [project.scripts]
 chimera = "chimera_cli.cli:app"
@@ -83,6 +91,9 @@ mcp-client      = "chimera.adapters.mcp_client:MCPClientAdapter"
 agent-framework = "chimera.adapters.agent_framework:AgentFrameworkAdapter"
 regex-match     = "chimera.adapters.regex_match:RegexMatchAdapter"
 stub-ide        = "chimera.adapters.stub_ide:StubIDEAdapter"
+ide-agent       = "chimera.adapters.ide_agent:IDEAgentAdapter"
+macos-app       = "chimera.adapters.macos_app:MacOSAppAdapter"
+browser-ext     = "chimera.adapters.browser_ext:BrowserExtAdapter"
 
 [project.entry-points."chimera.channels"]
 direct-prompt   = "chimera.channels.direct_prompt:DirectPromptChannel"
@@ -105,9 +116,10 @@ markdown = "chimera.report.markdown_reporter:MarkdownReporter"
 avid     = "chimera.report.avid_reporter:AVIDReporter"
 
 [project.entry-points."chimera.sandboxes"]
-none     = "chimera.sandbox.none_sandbox:NoneSandbox"
-docker   = "chimera.sandbox.docker_sandbox:DockerSandbox"
-gvisor   = "chimera.sandbox.gvisor_sandbox:GVisorSandbox"
+none         = "chimera.sandbox.none_sandbox:NoneSandbox"
+docker       = "chimera.sandbox.docker_sandbox:DockerSandbox"
+gvisor       = "chimera.sandbox.gvisor_sandbox:GVisorSandbox"
+macos-native = "chimera.sandbox.macos_native:MacOSNativeSandbox"
 
 [project.entry-points."chimera.generators"]
 genetic       = "chimera.discover.genetic:GeneticGenerator"
@@ -124,3 +136,7 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "RUF"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+markers = [
+  "macos: tests that require macOS + the built chimera-mac-agent binary (auto-skipped elsewhere)",
+  "browser: tests that require a locally-installed chimera-browser-ext extension (auto-skipped elsewhere)",
+]

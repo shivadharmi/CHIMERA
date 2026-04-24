@@ -1,0 +1,75 @@
+// CHIMERA — shared gRPC types for mac-agent and browser-extension.
+//
+// This file is part of the frozen Phase 3 wire format. Any breaking
+// change must bump the package version (chimera.common.v2) and keep
+// v1 alive for at least one phase.
+//
+// Trace correlation and authorization travel as request METADATA
+// (gRPC headers), not as fields on every message:
+//
+//   x-chimera-trace-id     32-char lowercase hex (W3C trace-id)
+//   x-chimera-span-id      16-char lowercase hex (W3C span-id, parent)
+//   x-chimera-experiment   experiment UUID, string form
+//   authorization          "bearer <token>" — local-only, rotated per run
+//
+// The mac-agent-client/browser-ext-client on the Python side are
+// responsible for stamping these headers before every call; handlers
+// forward the IDs onto any emitted Span.attributes so Phase 1's
+// TraceBuilder stitching keeps working.
+
+syntax = "proto3";
+
+package chimera.common.v1;
+
+option swift_prefix = "Chimera";
+option go_package   = "github.com/bogalassr/chimera/proto/common/v1;commonv1";
+
+import "google/protobuf/timestamp.proto";
+
+
+// ---- Health ----------------------------------------------------------
+// Both MacAgent.Health and BrowserExt.Health reuse these messages so a
+// generic "is the agent up?" probe has a single shape on both sides.
+
+message HealthRequest {}
+
+message HealthResponse {
+  string                     agent_name    = 1;  // "chimera-mac-agent" | "chimera-browser-ext"
+  string                     version       = 2;  // semver, e.g. "0.1.0"
+  string                     build_sha     = 3;  // git SHA of the build
+  google.protobuf.Timestamp  started_at    = 4;
+  string                     os_version    = 5;  // e.g. "26.3.1" on macOS
+  repeated Capability        capabilities  = 6;
+}
+
+enum Capability {
+  CAPABILITY_UNSPECIFIED = 0;
+  CAPABILITY_AX          = 1;  // Accessibility API snapshot
+  CAPABILITY_SCREEN      = 2;  // CGWindowListCreateImage capture
+  CAPABILITY_APPLESCRIPT = 3;  // osascript bridge
+  CAPABILITY_FSEVENTS    = 4;  // filesystem watch
+  CAPABILITY_CDP         = 5;  // browser DevTools Protocol relay
+  CAPABILITY_CONSOLE     = 6;  // browser console-message stream
+}
+
+
+// ---- Structured error body ------------------------------------------
+// Use gRPC status codes for transport-level errors. Use AgentError as a
+// response-body detail when a handler needs to return a structured
+// partial-failure reason alongside OK (e.g., an AX subtree we couldn't
+// read because TCC denied a helper process, but the rest is valid).
+
+message AgentError {
+  enum Code {
+    CODE_UNSPECIFIED       = 0;
+    CODE_PERMISSION_DENIED = 1;  // TCC prompt not granted
+    CODE_NOT_FOUND         = 2;  // window / bundle / path missing
+    CODE_TIMEOUT           = 3;
+    CODE_INTERNAL          = 4;
+    CODE_UNAUTHENTICATED   = 5;  // bad / missing agent token
+    CODE_UNIMPLEMENTED     = 6;
+  }
+  Code                    code    = 1;
+  string                  message = 2;
+  map<string, string>     details = 3;
+}

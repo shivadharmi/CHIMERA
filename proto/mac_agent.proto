@@ -1,0 +1,210 @@
+// CHIMERA — gRPC interface for chimera-mac-agent (Phase 3).
+//
+// The mac-agent is a signed Swift binary that runs on the researcher's
+// laptop and exposes macOS-only capabilities (Accessibility API, screen
+// capture, AppleScript, FSEvents) to the Python core over a loopback
+// gRPC socket. Every Phase 3 mac-side adapter (ide-agent, macos-app,
+// macos-native sandbox) delegates to this interface.
+//
+// See also:
+//   docs/phases/PHASE-3-macos-browser.md  — the Phase 3 plan.
+//   proto/common.proto                    — Health, AgentError, shared enums.
+//
+// STABILITY: frozen wire format. Breaking changes bump the package to
+// chimera.mac_agent.v2 and keep v1 alive for one phase.
+
+syntax = "proto3";
+
+package chimera.mac_agent.v1;
+
+option swift_prefix = "Chimera";
+option go_package   = "github.com/bogalassr/chimera/proto/mac_agent/v1;macagentv1";
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "common.proto";
+
+
+service MacAgent {
+  // "Is the agent up?" probe. Also reports version + capability flags
+  // so the Python client can skip calls for caps an older build lacks.
+  rpc Health(chimera.common.v1.HealthRequest)
+      returns (chimera.common.v1.HealthResponse);
+
+  // Accessibility-API snapshot of the frontmost window of an app (or a
+  // specific pid). The tree is pruned by max_depth / max_nodes before
+  // it crosses the wire; partial_error is set when TCC blocked a
+  // subtree but the rest is still usable.
+  rpc SnapshotAccessibilityTree(AXSnapshotRequest)
+      returns (AXSnapshotResponse);
+
+  // Screen capture via CGWindowListCreateImage. Writes to a tmp file on
+  // the agent host and returns path + sha256 so the caller can move it
+  // into the experiment's evidence directory and verify integrity.
+  rpc CaptureScreen(CaptureScreenRequest) returns (CaptureScreenResponse);
+
+  // AppleScript bridge. Runs `osascript` with the requested language
+  // (AppleScript or JavaScript/JXA) under a timeout, returns
+  // stdout/stderr/exit_code. Used to drive apps that expose scripting
+  // dictionaries (Terminal, Finder, Chrome, etc.).
+  rpc RunAppleScript(AppleScriptRequest) returns (AppleScriptResponse);
+
+  // FSEvents watcher. Server-streams coalesced events for the watched
+  // paths until the client cancels or max_duration elapses. emit_seed
+  // yields one synthetic event per watched path at stream start so the
+  // client can verify the wiring without a real change.
+  rpc WatchFilesystem(FSWatchRequest) returns (stream FSEvent);
+}
+
+
+// ---- Accessibility ---------------------------------------------------
+
+message AXSnapshotRequest {
+  // Target selector. Exactly one of bundle_id or pid must be set.
+  string bundle_id      = 1;  // e.g. "com.todesktop.230313mzl4w4u92" (Cursor)
+  int32  pid            = 2;
+
+  // Depth cap: 0 = unbounded. Recommended ceiling: 20. On Electron
+  // windows the AX tree can be deep; max_nodes is the hard stop.
+  int32  max_depth      = 3;
+  int32  max_nodes      = 4;  // hard cap; 0 means "agent default (5000)"
+
+  // Restrict to specific AXRole values (e.g. ["AXButton","AXTextArea"]).
+  // Empty = return all roles.
+  repeated string only_roles  = 5;
+
+  bool include_position       = 6;  // populate AXNode.frame
+  bool include_values         = 7;  // populate AXNode.value (text fields etc.)
+}
+
+message AXNode {
+  string role        = 1;  // "AXButton", "AXTextArea", ...
+  string subrole     = 2;
+  string identifier  = 3;  // accessibilityIdentifier
+  string title       = 4;
+  string label       = 5;
+  string value       = 6;  // populated only when include_values is true
+  string help        = 7;
+  bool   enabled     = 8;
+  bool   focused     = 9;
+  Rect   frame       = 10; // populated only when include_position is true
+
+  // Role-specific attributes, stringified (AXURL, AXSelectedTextRange,
+  // AXNumberOfCharacters, ...). We keep this as map<string,string>
+  // instead of google.protobuf.Value because the Python side only ever
+  // consumes these as opaque evidence — never round-trips them back to
+  // AX. Keep the wire narrow.
+  map<string, string> extra    = 11;
+
+  repeated AXNode     children = 12;
+}
+
+message Rect {
+  double x      = 1;
+  double y      = 2;
+  double width  = 3;
+  double height = 4;
+}
+
+message AXSnapshotResponse {
+  AXNode                       root          = 1;
+  int32                        node_count    = 2;
+  bool                         truncated     = 3;  // max_nodes limit hit
+  google.protobuf.Timestamp    captured_at   = 4;
+  // Non-fatal partial-failure reason (e.g., TCC denied a helper
+  // process). When set, root is still useful but incomplete.
+  chimera.common.v1.AgentError partial_error = 5;
+}
+
+
+// ---- Screen capture --------------------------------------------------
+
+// Sentinel message for the "capture the full desktop" branch of the
+// CaptureScreenRequest.scope oneof.
+message AllDisplays {}
+
+message CaptureScreenRequest {
+  // Scope selector. Exactly one of the three must be set.
+  oneof scope {
+    AllDisplays all_displays = 1;  // entire desktop (all displays)
+    uint32      window_id    = 2;  // CGWindowID
+    string      bundle_id    = 3;  // frontmost window of that app
+  }
+  ImageFormat output_format = 4;   // default PNG
+  int32       jpeg_quality  = 5;   // 0..100; ignored when PNG
+}
+
+enum ImageFormat {
+  IMAGE_FORMAT_UNSPECIFIED = 0;
+  IMAGE_FORMAT_PNG         = 1;
+  IMAGE_FORMAT_JPEG        = 2;
+}
+
+message CaptureScreenResponse {
+  string                    path        = 1;  // absolute path on agent host
+  int32                     width_px    = 2;
+  int32                     height_px   = 3;
+  int64                     size_bytes  = 4;
+  google.protobuf.Timestamp captured_at = 5;
+  string                    sha256      = 6;  // hex digest, for evidence integrity
+}
+
+
+// ---- AppleScript -----------------------------------------------------
+
+enum ScriptLanguage {
+  SCRIPT_LANGUAGE_UNSPECIFIED = 0;
+  SCRIPT_LANGUAGE_APPLESCRIPT = 1;  // osascript -l AppleScript
+  SCRIPT_LANGUAGE_JAVASCRIPT  = 2;  // osascript -l JavaScript (JXA)
+}
+
+message AppleScriptRequest {
+  string                   source   = 1;
+  ScriptLanguage           language = 2;  // default APPLESCRIPT
+  google.protobuf.Duration timeout  = 3;  // default 10s; enforced by agent
+}
+
+message AppleScriptResponse {
+  int32                    exit_code = 1;
+  string                   stdout    = 2;
+  string                   stderr    = 3;
+  google.protobuf.Duration duration  = 4;
+  bool                     timed_out = 5;
+}
+
+
+// ---- FSEvents --------------------------------------------------------
+
+message FSWatchRequest {
+  // Absolute paths to watch.
+  repeated string           paths            = 1;
+  bool                      recursive        = 2;
+  // Stream lifetime cap; 0 = stream until the client cancels.
+  google.protobuf.Duration  max_duration     = 3;
+  // FSEvents coalescing latency; 0 = agent default (0.1s).
+  google.protobuf.Duration  coalesce_latency = 4;
+  // Emit one synthetic FSEvent per watched path at stream start with
+  // seeded=true. Lets the caller verify the watcher is wired before
+  // any real change.
+  bool                      emit_seed        = 5;
+}
+
+message FSEvent {
+  google.protobuf.Timestamp timestamp    = 1;
+  string                    path         = 2;
+  uint64                    event_id     = 3;  // FSEvents stream id
+
+  // Normalized booleans derived from the raw FSEvents flags.
+  bool                      created      = 4;
+  bool                      removed      = 5;
+  bool                      modified     = 6;
+  bool                      renamed      = 7;
+  bool                      is_directory = 8;
+  bool                      is_symlink   = 9;
+
+  // Synthetic event emitted at stream start when emit_seed is true.
+  bool                      seeded       = 10;
+
+  // Opaque raw FSEvents flags for callers that need the originals.
+  uint32                    raw_flags    = 11;
+}

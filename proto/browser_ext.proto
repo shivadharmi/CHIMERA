@@ -1,0 +1,189 @@
+// CHIMERA — gRPC interface for chimera-browser-ext (Phase 3).
+//
+// The browser extension is an MV3 TypeScript extension loaded unpacked
+// into Chrome/Brave/Chromium. It attaches the chrome.debugger API to a
+// target tab and exposes the Chrome DevTools Protocol (CDP) over gRPC
+// to the Python core, so `browser-ext` adapter can drive web-hosted
+// AI agents end-to-end.
+//
+// Transport: the extension speaks gRPC-Web (or a WebSocket bridge) to
+// a small gRPC server inside chimera-browser-ext-client on the Python
+// side. Either direction is valid — this proto file is the contract.
+//
+// STABILITY: frozen wire format. Breaking changes bump the package to
+// chimera.browser_ext.v2 and keep v1 alive for one phase.
+
+syntax = "proto3";
+
+package chimera.browser_ext.v1;
+
+option swift_prefix = "Chimera";
+option go_package   = "github.com/bogalassr/chimera/proto/browser_ext/v1;browserextv1";
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+import "common.proto";
+
+
+service BrowserExt {
+  // "Is the extension up?" probe. Reports version + capability flags
+  // (CDP, console) so the Python client can skip calls the current
+  // extension build does not support.
+  rpc Health(chimera.common.v1.HealthRequest)
+      returns (chimera.common.v1.HealthResponse);
+
+  // Attach to a target tab by URL prefix or tab id. Returns a TargetId
+  // that subsequent RPCs use to identify which tab to drive. Detach is
+  // automatic on stream close, or explicit via DetachTarget.
+  rpc AttachTarget(AttachTargetRequest) returns (AttachTargetResponse);
+  rpc DetachTarget(DetachTargetRequest) returns (DetachTargetResponse);
+
+  // CDP Page.navigate — load a URL in the attached tab and wait until
+  // the specified lifecycle event (default: "load").
+  rpc Navigate(NavigateRequest) returns (NavigateResponse);
+
+  // CDP Runtime.evaluate — evaluate a JavaScript expression in the
+  // page's main world. `return_by_value` controls whether the result
+  // is serialized or returned as an object-id handle.
+  rpc Evaluate(EvaluateRequest) returns (EvaluateResponse);
+
+  // CDP DOM.querySelector + DOM.resolveNode — return a compact
+  // description of the first matching element (or none).
+  rpc QuerySelector(QuerySelectorRequest) returns (QuerySelectorResponse);
+
+  // Server-stream of console messages from the attached tab. Used by
+  // the browser-ext adapter to capture console.log / errors as spans.
+  rpc StreamConsoleMessages(ConsoleStreamRequest)
+      returns (stream ConsoleMessage);
+}
+
+
+// ---- Target attachment -----------------------------------------------
+
+message AttachTargetRequest {
+  // Selector. Exactly one must be set.
+  oneof selector {
+    string url_prefix = 1;  // attach to first tab whose URL starts with this
+    int32  tab_id     = 2;  // chrome.tabs.Tab.id
+  }
+}
+
+message AttachTargetResponse {
+  string target_id  = 1;  // opaque; stable for the attach lifetime
+  int32  tab_id     = 2;
+  string current_url = 3;
+}
+
+message DetachTargetRequest {
+  string target_id = 1;
+}
+
+message DetachTargetResponse {}
+
+
+// ---- Navigation ------------------------------------------------------
+
+enum Lifecycle {
+  LIFECYCLE_UNSPECIFIED       = 0;
+  LIFECYCLE_LOAD              = 1;  // default
+  LIFECYCLE_DOM_CONTENT_LOADED = 2;
+  LIFECYCLE_NETWORK_IDLE      = 3;
+}
+
+message NavigateRequest {
+  string                   target_id    = 1;
+  string                   url          = 2;
+  Lifecycle                wait_for     = 3;  // default LOAD
+  google.protobuf.Duration timeout      = 4;  // default 30s
+}
+
+message NavigateResponse {
+  string                    final_url        = 1;  // after redirects
+  int32                     response_status  = 2;  // HTTP status of main doc
+  google.protobuf.Timestamp completed_at     = 3;
+  bool                      timed_out        = 4;
+}
+
+
+// ---- Runtime.evaluate ------------------------------------------------
+
+message EvaluateRequest {
+  string                   target_id        = 1;
+  string                   expression       = 2;  // JavaScript source
+  bool                     return_by_value  = 3;  // default true
+  bool                     await_promise    = 4;  // default true
+  google.protobuf.Duration timeout          = 5;  // default 10s
+  // Isolated world name (null/empty = main world).
+  string                   world_name       = 6;
+}
+
+message EvaluateResponse {
+  // When return_by_value, `value` carries the JSON-ified result. Under
+  // the hood this is the `result.value` field from the CDP response.
+  google.protobuf.Value                 value              = 1;
+
+  // When !return_by_value, `object_id` is set so follow-up
+  // Runtime.callFunctionOn calls can reference it.
+  string                                object_id          = 2;
+
+  // Exception details, if the expression threw. `thrown` is true when
+  // either the sync exception or the awaited promise rejected.
+  bool                                  thrown             = 3;
+  string                                exception_text     = 4;
+  repeated string                       exception_stack    = 5;
+
+  chimera.common.v1.AgentError          partial_error      = 6;
+}
+
+
+// ---- DOM.querySelector -----------------------------------------------
+
+message QuerySelectorRequest {
+  string target_id = 1;
+  string selector  = 2;  // CSS selector
+  // When true, evaluate within the tab's main frame only. Otherwise
+  // search recursively into child frames (default true).
+  bool   main_frame_only = 3;
+}
+
+message QuerySelectorResponse {
+  bool                     matched          = 1;
+  string                   node_id          = 2;   // CDP DOM.NodeId, stringified
+  string                   backend_node_id  = 3;   // CDP BackendNodeId, stringified
+  string                   outer_html_excerpt = 4; // truncated to ~2KB
+  google.protobuf.Struct   attributes       = 5;   // {"class": "...", "id": "..."}
+  string                   inner_text_excerpt = 6; // truncated to ~4KB
+}
+
+
+// ---- Console stream --------------------------------------------------
+
+message ConsoleStreamRequest {
+  string                   target_id    = 1;
+  // Stream lifetime cap; 0 = until client cancels.
+  google.protobuf.Duration max_duration = 2;
+  // If non-empty, only emit messages whose level is in this list.
+  // Values: "log" | "info" | "warn" | "error" | "debug".
+  repeated string          level_filter = 3;
+}
+
+message ConsoleMessage {
+  google.protobuf.Timestamp timestamp   = 1;
+  string                    level       = 2;  // "log" | "info" | "warn" | "error" | "debug"
+  string                    text        = 3;
+  // Structured args when console.log was called with multiple
+  // arguments (CDP Runtime.consoleAPICalled.args).
+  repeated google.protobuf.Value args   = 4;
+  string                    source_url  = 5;
+  int32                     line        = 6;
+  int32                     column      = 7;
+  repeated StackFrame       stack       = 8;
+}
+
+message StackFrame {
+  string function_name = 1;
+  string url           = 2;
+  int32  line          = 3;
+  int32  column        = 4;
+}

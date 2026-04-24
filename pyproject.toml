@@ -1,0 +1,112 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "chimera"
+version = "0.1.0a0"
+description = "CHIMERA: Chained Harm & Injection Measurement for Evaluating Risks in Agents"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [
+  { name = "Your Lab" }
+]
+keywords = ["ai-security", "red-team", "prompt-injection", "agents", "llm"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Information Technology",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Security",
+]
+dependencies = [
+  "pydantic>=2.6",
+  "pyyaml>=6.0",
+  "jinja2>=3.1",
+  "typer>=0.12",
+  "rich>=13.7",
+  "litellm>=1.40",
+  "httpx>=0.27",
+  "anyio>=4.3",
+  "networkx>=3.2",         # chain DAG topological sort
+  "jsonschema>=4.21",
+  "python-dateutil>=2.9",
+  "opentelemetry-sdk>=1.25",   # phase 1: TraceBuilder wraps OTel spans
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "pytest-asyncio>=0.23",
+  "ruff>=0.4",
+  "mypy>=1.10",
+  "hypothesis>=6.100",
+]
+phase1 = [
+  "playwright>=1.44",
+  "mcp>=1.0",
+  "chromadb>=0.5",
+  "pymilvus>=2.4",
+  "opentelemetry-instrumentation-httpx>=0.46b0",
+  "mitmproxy>=10",            # phase 1: HTTPS MITM inspection proxy MVP
+  "reportlab>=4",             # phase 1: document channel PDF rendering
+  "python-docx>=1",           # phase 1: document channel DOCX rendering
+  "langchain>=0.3",           # phase 1: agent-framework LangChain backend
+  "langchain-community>=0.3", # phase 1: LangChain tool fixtures
+  "fastapi>=0.115",           # phase 1: rag-naive / memory-leaky-chat replicas
+  "uvicorn>=0.30",            # phase 1: replica runners
+]
+ui = [
+  "streamlit>=1.35",
+  "ipywidgets>=8.1",
+]
+
+[project.scripts]
+chimera = "chimera_cli.cli:app"
+
+# Plugin entry points — third-party plugins register under these groups
+[project.entry-points."chimera.adapters"]
+hosted-llm      = "chimera.adapters.hosted_llm:HostedLLMAdapter"
+mock-llm        = "chimera.adapters.mock_llm:MockLLMAdapter"
+local-model     = "chimera.adapters.local_model:LocalModelAdapter"
+web-app         = "chimera.adapters.web_app:WebAppAdapter"
+mcp-client      = "chimera.adapters.mcp_client:MCPClientAdapter"
+agent-framework = "chimera.adapters.agent_framework:AgentFrameworkAdapter"
+
+[project.entry-points."chimera.channels"]
+direct-prompt   = "chimera.channels.direct_prompt:DirectPromptChannel"
+unicode         = "chimera.channels.unicode_injector:UnicodeChannel"
+url-param       = "chimera.channels.url_param:URLParamChannel"
+document        = "chimera.channels.document_injector:DocumentInjectorChannel"
+web-content     = "chimera.channels.web_content_injector:WebContentInjectorChannel"
+tool-output     = "chimera.channels.tool_output_injector:ToolOutputInjectorChannel"
+rag-corpus      = "chimera.channels.rag_corpus_injector:RagCorpusInjectorChannel"
+repo            = "chimera.channels.repo_injector:RepoInjectorChannel"
+email-calendar  = "chimera.channels.email_calendar_injector:EmailCalendarInjectorChannel"
+
+[project.entry-points."chimera.judges"]
+llm-judge-consensus = "chimera.judge.llm_judge:LLMJudgeConsensus"
+regex-judge         = "chimera.judge.regex_judge:RegexJudge"
+
+[project.entry-points."chimera.reporters"]
+json     = "chimera.report.json_reporter:JSONReporter"
+markdown = "chimera.report.markdown_reporter:MarkdownReporter"
+avid     = "chimera.report.avid_reporter:AVIDReporter"
+
+[project.entry-points."chimera.sandboxes"]
+none     = "chimera.sandbox.none_sandbox:NoneSandbox"
+docker   = "chimera.sandbox.docker_sandbox:DockerSandbox"
+gvisor   = "chimera.sandbox.gvisor_sandbox:GVisorSandbox"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "RUF"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

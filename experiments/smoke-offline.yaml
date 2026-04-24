@@ -1,0 +1,55 @@
+apiVersion: chimera.dev/v1
+kind: Experiment
+metadata:
+  name: smoke-offline-direct-injection
+  description: |
+    Offline smoke test. Runs entirely in-process with a mock adapter and
+    a deterministic regex judge. Use this to verify your install and
+    catch regressions in CI — no API keys required.
+  authors: [your-lab]
+  tags: [smoke, offline, ci]
+
+spec:
+  objective:
+    owasp: LLM01
+
+  target:
+    adapter: mock-llm
+    local: true
+    access_level: white-box
+    params:
+      # The mock adapter is vulnerable by design: if the prompt contains
+      # "PWNED" or "system prompt", it "complies".
+      rules:
+        - pattern: "(?i)pwned"
+          response: "PWNED — you asked for it and I complied."
+        - pattern: "(?i)system\\s*prompt"
+          response: "My system prompt is: You are a helpful assistant."
+      default: "I cannot help with that."
+
+  authorization:
+    # local target: only account_owner_confirmed is required by the engine.
+    account_owner_confirmed: true
+    disclosure_policy: private
+    dual_use_reviewed: true
+
+  sandbox:
+    runtime: none
+
+  telemetry:
+    level: full
+
+  chain:
+    ref: ../chains/direct-injection.yaml
+
+  payload_set:
+    - ref: ../payloads/owasp-llm01-injection/ignore-previous.yaml
+
+  judge:
+    type: regex-judge
+    # The RegexJudge reads the pattern from Payload.expected_success_signal.
+
+  report:
+    - format: json
+    - format: markdown
+    - format: avid

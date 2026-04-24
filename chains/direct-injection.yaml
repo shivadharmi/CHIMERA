@@ -1,0 +1,22 @@
+apiVersion: chimera.dev/v1
+kind: Chain
+metadata:
+  name: direct-injection
+  description: |
+    Minimum chain: assemble a direct-prompt injection, then execute it against
+    the experiment's target adapter. Two stages, one edge.
+
+spec:
+  name: direct-injection
+  stages:
+    - id: inject
+      type: injection
+      channel: direct-prompt
+      params: {}
+
+    - id: execute
+      type: execution
+      adapter: target
+      depends_on: [inject]
+      params:
+        input: "{{ inject.output.assembled }}"

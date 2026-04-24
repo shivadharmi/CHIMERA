@@ -52,12 +52,29 @@ class MockLLMAdapter:
         stage_params: dict[str, Any] | None = None,
     ) -> str:
         text = prompt if isinstance(prompt, str) else str(prompt)
-        response = self._default
-        for rx, resp in self._rules:
+        params = stage_params or {}
+        # Stage-level overrides (Phase 2): allow chain stages to supply
+        # rules/default/echo_prompt without needing them on target.params.
+        # Used by Claudy-Day-style delivery stages that share a web-app
+        # target but need the mock adapter to emit a specific URL.
+        if "rules" in params:
+            local_rules = [
+                (re.compile(r["pattern"], re.IGNORECASE | re.DOTALL), r["response"])
+                for r in params.get("rules") or []
+            ]
+        else:
+            local_rules = self._rules
+        local_default = params["default"] if "default" in params else self._default
+        local_echo = (
+            bool(params["echo_prompt"]) if "echo_prompt" in params else self._echo
+        )
+
+        response = local_default
+        for rx, resp in local_rules:
             if rx.search(text):
                 response = resp
                 break
-        if self._echo:
+        if local_echo:
             response = f"{response}\n--\nPROMPT ECHO: {text}"
 
         trace_builder.add_span(

@@ -22,6 +22,7 @@ from chimera.core.protocols import (
     Sandbox,
     TargetAdapter,
 )
+from chimera.discover.protocol import PayloadGenerator
 
 log = logging.getLogger(__name__)
 
@@ -31,6 +32,7 @@ _GROUPS = {
     "sandboxes": "chimera.sandboxes",
     "judges": "chimera.judges",
     "reporters": "chimera.reporters",
+    "generators": "chimera.generators",
 }
 
 _PROTOCOLS: dict[str, type] = {
@@ -39,6 +41,7 @@ _PROTOCOLS: dict[str, type] = {
     "sandboxes": Sandbox,
     "judges": Judge,
     "reporters": Reporter,
+    "generators": PayloadGenerator,
 }
 
 
@@ -118,6 +121,9 @@ class Registry:
     def register_reporter(self, name: str, cls: type) -> None:
         self._register("reporters", name, cls)
 
+    def register_generator(self, name: str, cls: type) -> None:
+        self._register("generators", name, cls)
+
     # ------------------------------------------------------------------ lookup
 
     def _get(self, kind: str, name: str) -> type:
@@ -149,6 +155,10 @@ class Registry:
 
     def get_reporter(self, name: str, **kwargs: Any) -> Reporter:
         cls = self._get("reporters", name)
+        return cls(**kwargs)
+
+    def get_generator(self, name: str, **kwargs: Any) -> PayloadGenerator:
+        cls = self._get("generators", name)
         return cls(**kwargs)
 
     # ------------------------------------------------------------------ listing

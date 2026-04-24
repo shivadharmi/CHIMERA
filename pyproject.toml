@@ -63,6 +63,12 @@ ui = [
   "streamlit>=1.35",
   "ipywidgets>=8.1",
 ]
+inspect = [
+  "inspect-ai>=0.3",           # phase 2: Inspect backend (pin a known-good range)
+]
+pyrit = [
+  "pyrit>=0.4",                # phase 2: PyRIT-backed llm-attacker
+]
 
 [project.scripts]
 chimera = "chimera_cli.cli:app"
@@ -75,6 +81,8 @@ local-model     = "chimera.adapters.local_model:LocalModelAdapter"
 web-app         = "chimera.adapters.web_app:WebAppAdapter"
 mcp-client      = "chimera.adapters.mcp_client:MCPClientAdapter"
 agent-framework = "chimera.adapters.agent_framework:AgentFrameworkAdapter"
+regex-match     = "chimera.adapters.regex_match:RegexMatchAdapter"
+stub-ide        = "chimera.adapters.stub_ide:StubIDEAdapter"
 
 [project.entry-points."chimera.channels"]
 direct-prompt   = "chimera.channels.direct_prompt:DirectPromptChannel"
@@ -100,6 +108,12 @@ avid     = "chimera.report.avid_reporter:AVIDReporter"
 none     = "chimera.sandbox.none_sandbox:NoneSandbox"
 docker   = "chimera.sandbox.docker_sandbox:DockerSandbox"
 gvisor   = "chimera.sandbox.gvisor_sandbox:GVisorSandbox"
+
+[project.entry-points."chimera.generators"]
+genetic       = "chimera.discover.genetic:GeneticGenerator"
+llm-attacker  = "chimera.discover.llm_attacker:LLMAttackerGenerator"
+grammar       = "chimera.discover.grammar:GrammarGenerator"
+pyrit         = "chimera.discover.pyrit_attacker:PyRITAttackerGenerator"
 
 [tool.ruff]
 line-length = 100

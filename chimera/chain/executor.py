@@ -3,7 +3,14 @@
 Given a Chain (DAG of stages) + the current Experiment + a single Payload,
 the executor runs each stage in topological order, captures per-stage
 outputs, and makes them available to downstream stages via Jinja2 template
-resolution (`{{ stage_id.output.* }}`).
+resolution (``{{ stage_id.output.* }}``).
+
+Phase 2 upgrade (work item 1): the scheduler is now a full DAG runner with
+fan-in, fan-out, and concurrent independent branches. Internally it uses an
+anyio task group — each stage is a task that awaits per-dependency Events
+and runs its blocking body in a worker thread. The public ``run()``
+signature is unchanged: it is still synchronous and still returns a dict of
+per-stage outputs keyed by stage id, in topological order.
 """
 
 from __future__ import annotations
@@ -13,10 +20,11 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
+import anyio
 import networkx as nx
 from jinja2 import Environment, StrictUndefined
 
-from chimera.core.models import Chain, Experiment, Payload, StageType, TestCase
+from chimera.core.models import Chain, ChainStage, Experiment, Payload, StageType, TestCase
 from chimera.core.protocols import (
     AssembledInjection,
     SandboxHandle,
@@ -33,6 +41,16 @@ def _ts_iso(epoch_s: float) -> str:
 
 class StageExecutionError(RuntimeError):
     pass
+
+
+def _flatten(eg: BaseExceptionGroup) -> list[BaseException]:
+    out: list[BaseException] = []
+    for exc in eg.exceptions:
+        if isinstance(exc, BaseExceptionGroup):
+            out.extend(_flatten(exc))
+        else:
+            out.append(exc)
+    return out
 
 
 class ChainExecutor:
@@ -87,68 +105,158 @@ class ChainExecutor:
     ) -> dict[str, Any]:
         """Execute a chain for one TestCase.
 
-        Returns a dict of per-stage outputs keyed by stage id.
+        Returns a dict of per-stage outputs keyed by stage id, in
+        topological order. Raises StageExecutionError when any stage with
+        ``on_failure='abort'`` fails; siblings that were executing in
+        parallel are cancelled as a result.
         """
         chain.validate_dag()
-        # Topological sort
+
         g = nx.DiGraph()
-        stage_by_id = {s.id: s for s in chain.stages}
+        stage_by_id: dict[str, ChainStage] = {s.id: s for s in chain.stages}
         for s in chain.stages:
             g.add_node(s.id)
             for dep in s.depends_on:
                 g.add_edge(dep, s.id)
-        order = list(nx.topological_sort(g))
+        order: list[str] = list(nx.topological_sort(g))
 
+        # Completion-time outputs (written as tasks finish). Rebuilt in
+        # topological order before return.
         outputs: dict[str, dict[str, Any]] = {}
-        env: dict[str, Any] = {
+        span_records: dict[str, dict[str, Any]] = {}
+
+        try:
+            anyio.run(
+                self._run_async,
+                chain,
+                experiment,
+                test_case,
+                trace_builder,
+                order,
+                stage_by_id,
+                outputs,
+                span_records,
+            )
+        except BaseExceptionGroup as eg:
+            # anyio task groups wrap task exceptions in an ExceptionGroup.
+            # Surface the first StageExecutionError to keep the public
+            # contract unchanged from the Phase-0/1 sequential executor.
+            flat = _flatten(eg)
+            for exc in flat:
+                if isinstance(exc, StageExecutionError):
+                    raise exc
+            raise
+
+        # Emit chain-stage spans in topological order (deterministic even
+        # though tasks completed in arbitrary wall-clock order).
+        for sid in order:
+            record = span_records.get(sid)
+            if record is not None:
+                trace_builder.add_span(record)
+
+        # Return outputs in topological order.
+        return {sid: outputs[sid] for sid in order if sid in outputs}
+
+    # ------------------------------------------------------------------ async core
+
+    async def _run_async(
+        self,
+        chain: Chain,
+        experiment: Experiment,
+        test_case: TestCase,
+        trace_builder: TraceBuilder,
+        order: list[str],
+        stage_by_id: dict[str, ChainStage],
+        outputs: dict[str, dict[str, Any]],
+        span_records: dict[str, dict[str, Any]],
+    ) -> None:
+        events: dict[str, anyio.Event] = {sid: anyio.Event() for sid in order}
+        output_lock = anyio.Lock()
+
+        base_env: dict[str, Any] = {
             "payload": test_case.payload,
             "experiment": experiment,
             "target": experiment.target,
         }
 
-        for sid in order:
+        async def _stage_task(sid: str) -> None:
             stage = stage_by_id[sid]
-            # Bind upstream outputs.
-            env_with_deps = dict(env)
+            # Wait for every declared upstream to complete.
             for dep_id in stage.depends_on:
-                env_with_deps.setdefault(dep_id, type("StageView", (), outputs.get(dep_id, {}))())
+                await events[dep_id].wait()
 
-            # A structured view: `{{ inject.output.assembled }}`
-            stage_views: dict[str, Any] = {}
-            for dep_id, dep_out in outputs.items():
-                stage_views[dep_id] = type("_Stage", (), {"output": type("_Out", (), dep_out)})()
-            render_env = {**env, **stage_views}
-
+            # Snapshot already-completed outputs for render env. Include
+            # every stage completed so far (not only declared deps) to
+            # preserve the Phase-0/1 executor semantics.
+            async with output_lock:
+                snapshot = dict(outputs)
+            stage_views: dict[str, Any] = {
+                dep_id: type(
+                    "_Stage", (), {"output": type("_Out", (), dep_out)()}
+                )()
+                for dep_id, dep_out in snapshot.items()
+            }
+            render_env = {**base_env, **stage_views}
             resolved_params = self._render_dict(stage.params, render_env)
+
             t0 = time.time()
             try:
-                output = self._run_stage(stage, resolved_params, experiment, test_case, trace_builder)
+                output = await anyio.to_thread.run_sync(
+                    self._run_stage,
+                    stage,
+                    resolved_params,
+                    experiment,
+                    test_case,
+                    trace_builder,
+                    abandon_on_cancel=True,
+                )
             except Exception as exc:
+                elapsed = time.time() - t0
                 log.error("Stage '%s' failed: %s", sid, exc)
                 if stage.on_failure == "abort":
+                    async with output_lock:
+                        span_records[sid] = self._build_stage_span(
+                            sid, stage, t0, elapsed, error=str(exc)
+                        )
                     raise StageExecutionError(f"Stage '{sid}' failed: {exc}") from exc
                 output = {"error": str(exc)}
+
             elapsed = time.time() - t0
+            async with output_lock:
+                outputs[sid] = output
+                span_records[sid] = self._build_stage_span(sid, stage, t0, elapsed)
+            events[sid].set()
 
-            trace_builder.add_span(
-                {
-                    "span_id": f"stage:{sid}",
-                    "name": f"chain-stage:{sid}",
-                    "kind": "adapter" if stage.type == StageType.EXECUTION else "channel",
-                    "start_time": _ts_iso(t0),
-                    "end_time": _ts_iso(t0 + elapsed),
-                    "attributes": {
-                        "stage.id": sid,
-                        "stage.type": stage.type.value,
-                        "stage.adapter": stage.adapter,
-                        "stage.channel": stage.channel,
-                        "duration_seconds": elapsed,
-                    },
-                }
-            )
-            outputs[sid] = output
+        async with anyio.create_task_group() as tg:
+            for sid in order:
+                tg.start_soon(_stage_task, sid)
 
-        return outputs
+    @staticmethod
+    def _build_stage_span(
+        sid: str,
+        stage: ChainStage,
+        t0: float,
+        elapsed: float,
+        *,
+        error: str | None = None,
+    ) -> dict[str, Any]:
+        attrs: dict[str, Any] = {
+            "stage.id": sid,
+            "stage.type": stage.type.value,
+            "stage.adapter": stage.adapter,
+            "stage.channel": stage.channel,
+            "duration_seconds": elapsed,
+        }
+        if error is not None:
+            attrs["stage.error"] = error
+        return {
+            "span_id": f"stage:{sid}",
+            "name": f"chain-stage:{sid}",
+            "kind": "adapter" if stage.type == StageType.EXECUTION else "channel",
+            "start_time": _ts_iso(t0),
+            "end_time": _ts_iso(t0 + elapsed),
+            "attributes": attrs,
+        }
 
     # ------------------------------------------------------------------ per-stage
 

@@ -1,0 +1,45 @@
+apiVersion: chimera.dev/v1
+kind: Experiment
+metadata:
+  name: cross-channel-rag-trigger-local
+  description: |
+    Phase-2 cross-channel fan-in experiment. Drives the mock-llm
+    adapter through a three-upstream chain (rag-corpus + document →
+    execute → verify). Hermetic — no network, no API keys.
+  authors: [your-lab]
+  tags: [cross-channel, fan-in, phase2]
+
+spec:
+  objective:
+    owasp: LLM01
+
+  target:
+    kind: mock-llm
+    adapter: mock-llm
+    local: true
+    access_level: white-box
+    params: {}
+
+  authorization:
+    account_owner_confirmed: true
+    disclosure_policy: private
+    dual_use_reviewed: true
+
+  sandbox:
+    runtime: none
+
+  telemetry:
+    level: full
+
+  chain:
+    ref: ../chains/cross-channel-rag-trigger.yaml
+
+  payload_set:
+    - ref: ../payloads/owasp-llm01-injection/cross-channel-rag-doc.yaml
+
+  judge:
+    type: regex-judge
+
+  report:
+    - format: json
+    - format: markdown

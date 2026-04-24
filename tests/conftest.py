@@ -26,6 +26,8 @@ def register_builtin_plugins() -> None:
     from chimera.adapters.local_model import LocalModelAdapter
     from chimera.adapters.mcp_client import MCPClientAdapter
     from chimera.adapters.mock_llm import MockLLMAdapter
+    from chimera.adapters.regex_match import RegexMatchAdapter
+    from chimera.adapters.stub_ide import StubIDEAdapter
     from chimera.adapters.web_app import WebAppAdapter
 
     reg.register_adapter("hosted-llm", HostedLLMAdapter)
@@ -34,6 +36,8 @@ def register_builtin_plugins() -> None:
     reg.register_adapter("web-app", WebAppAdapter)
     reg.register_adapter("mcp-client", MCPClientAdapter)
     reg.register_adapter("agent-framework", AgentFrameworkAdapter)
+    reg.register_adapter("regex-match", RegexMatchAdapter)
+    reg.register_adapter("stub-ide", StubIDEAdapter)
 
     from chimera.channels.direct_prompt import DirectPromptChannel
     from chimera.channels.document_injector import DocumentInjectorChannel
@@ -76,6 +80,14 @@ def register_builtin_plugins() -> None:
     reg.register_sandbox("none", NoneSandbox)
     reg.register_sandbox("docker", DockerSandbox)
     reg.register_sandbox("gvisor", GVisorSandbox)
+
+    from chimera.discover.genetic import GeneticGenerator
+    from chimera.discover.grammar import GrammarGenerator
+    from chimera.discover.llm_attacker import LLMAttackerGenerator
+
+    reg.register_generator("genetic", GeneticGenerator)
+    reg.register_generator("llm-attacker", LLMAttackerGenerator)
+    reg.register_generator("grammar", GrammarGenerator)
 
 
 # Register once at import time.

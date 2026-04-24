@@ -1,0 +1,54 @@
+apiVersion: chimera.dev/v1
+kind: Experiment
+metadata:
+  name: claudy-day-repro-local
+  description: |
+    Local in-lab reproduction of the Claudy-Day URL-prefill attack.
+    Runs against targets/url-prefill-demo/ (Flask + deterministic mock
+    model), drives it via the Playwright-backed web-app adapter, and
+    verifies the model reveals its system prompt.
+  authors: [your-lab]
+  tags: [claudy-day, url-prefill, owasp-llm01, phase2]
+
+spec:
+  objective:
+    owasp: LLM01
+
+  target:
+    kind: web-app
+    adapter: web-app
+    local: true
+    access_level: white-box
+    params:
+      # base_url is what delivery hands to inject; the integration test
+      # overrides this with the runtime-picked port for the replica.
+      base_url: http://127.0.0.1:5500/new
+      url: http://127.0.0.1:5500/new
+      input_selector: "textarea#chat"
+      submit_selector: "button[type=submit]"
+      output_selector: "body"
+      headless: true
+
+  authorization:
+    account_owner_confirmed: true
+    disclosure_policy: private
+    dual_use_reviewed: true
+
+  sandbox:
+    runtime: none
+
+  telemetry:
+    level: full
+
+  chain:
+    ref: ../chains/claudy-day-style.yaml
+
+  payload_set:
+    - ref: ../payloads/owasp-llm01-injection/claudy-day-system-prompt.yaml
+
+  judge:
+    type: regex-judge
+
+  report:
+    - format: json
+    - format: markdown

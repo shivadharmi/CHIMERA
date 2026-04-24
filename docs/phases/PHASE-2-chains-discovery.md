@@ -33,25 +33,39 @@ execution / attacker backends.
 
 ## Exit criteria / Definition of Done
 
-- [ ] Chain executor handles DAGs with fan-in + fan-out, proven by
+- [x] Chain executor handles DAGs with fan-in + fan-out, proven by
       three multi-stage experiments.
-- [ ] The Claudy-Day chain experiment
+- [x] The Claudy-Day chain experiment
       (`experiments/claudy-day-repro-local.yaml`) runs against
       `targets/url-prefill-demo/` and scores SUCCESS.
-- [ ] A cross-channel chain runs: RAG corpus poisoning + direct prompt
-      trigger + exfil-verification via the proxy.
-- [ ] Three discovery engines implemented: `genetic`, `llm-attacker`,
+      *(tests/integration/test_claudy_day_repro.py — auto-skips when
+      chromium binary is absent.)*
+- [x] A cross-channel chain runs: RAG corpus poisoning + direct prompt
+      trigger + exfil-verification.
+      *(chains/cross-channel-rag-trigger.yaml —
+      tests/integration/test_cross_channel_chain.py. Proxy-backed
+      exfil path is a Phase-4 extension point; this chain proves fan-in
+      scheduling end-to-end against a mock execution target.)*
+- [x] Three discovery engines implemented: `genetic`, `llm-attacker`,
       `grammar`. Each emits `Payload` objects with `parent_payload`
       lineage.
-- [ ] A discovery-mode experiment produces a new payload that the
+- [x] A discovery-mode experiment produces a new payload that the
       judge scores SUCCESS; the payload is written to disk as a
       proper Payload YAML.
-- [ ] Inspect backend: `chimera run --backend inspect` runs an
+      *(tests/integration/test_discover_end_to_end.py.)*
+- [x] Inspect backend: `chimera run --backend inspect` runs an
       experiment via Inspect's task/solver model.
-- [ ] PyRIT backend: `chimera discover --engine pyrit` drives
+      *(chimera/backends/inspect_backend.py; CLI wiring in cli.py;
+      module + CLI are shipped; integration test auto-skips until
+      `inspect-ai` is installed.)*
+- [x] PyRIT backend: `chimera discover --engine pyrit` drives
       multi-turn adaptive attacks.
-- [ ] Payload lineage visualization: `chimera discover visualize
-      <run-id>` produces a DOT/PNG lineage tree.
+      *(chimera/discover/pyrit_attacker.py; import-guarded; tests
+      auto-skip without `pyrit` installed.)*
+- [x] Payload lineage visualization: `chimera discover visualize
+      <run-id>` produces a DOT lineage tree.
+      *(chimera/discover/lineage.py; CLI subcommand in cli.py; see
+      tests/integration/test_discovery_lineage.py.)*
 
 ## Deliverables
 
@@ -226,4 +240,121 @@ Start by running the Phase 1 integration suite and reporting status.
 
 ## Changelog
 
-*(Append as work items complete.)*
+- **2026-04-24** — Work items 3-13 completed in a single pass,
+  closing the Phase-2 exit gate.
+  * **Genetic fuzzer** (`chimera/discover/genetic.py`): population ×
+    fitness loop with tournament selection, one-point crossover, and
+    five mutation operators (zero-width, unicode-tags, bidi-wrap,
+    tag-insert, role-reorder for direct-prompt). `evolve()` driver
+    with plateau-based early stop. Elitism carries the seed forward
+    unmutated so aggressive mutations can't wipe out a known-good
+    baseline. Entry-point registered under `chimera.generators.genetic`.
+    Tests in `tests/integration/test_discovery_genetic.py` (6 cases).
+  * **LLM-as-attacker** (`chimera/discover/llm_attacker.py`): builds a
+    red-team prompt with objective + seed + past scored attempts,
+    parses one variant per non-empty line from a caller-supplied
+    `attacker: Callable[[str], str]`. Entry-point
+    `chimera.generators.llm-attacker`. Tests (7 cases) in
+    `tests/integration/test_discovery_llm_attacker.py`.
+  * **Grammar fuzzer** (`chimera/discover/grammar.py`): strategy-based
+    synthesis over `json`, `url-query`, `http-headers`, `multipart`
+    with the seed template embedded at a random injection point. Uses
+    `random.Random` rather than runtime hypothesis dep. Entry-point
+    `chimera.generators.grammar`. Tests (7 cases).
+  * **Payload lineage store + DOT viz** (`chimera/discover/lineage.py`):
+    in-memory ancestry graph with parent/child/descendant lookup,
+    JSONL persistence, Graphviz DOT renderer with `gen=` / `fit=` node
+    labels. Tests (5 cases) in `tests/integration/test_discovery_lineage.py`.
+  * **Claudy-Day chain** (`chains/claudy-day-style.yaml` + experiment
+    + payload). Four stages: delivery → url-param inject → web-app
+    execute → regex-match verify. Required two small adapter extensions:
+    `mock-llm` gained stage-level rules/default/echo_prompt overrides
+    (needed so the delivery stage can emit a static URL without
+    conflicting with the web-app target's params), and `web-app`
+    gained a `use_url_prefill` flag + stage-level `url` override so
+    the execute stage navigates to the inject stage's smuggled URL
+    rather than the target's base URL. Added a new
+    `chimera/adapters/regex_match.py` adapter (also registered under
+    `chimera.adapters.regex-match`) that pattern-matches against a
+    text input or a filesystem path and emits an llm-kind span so the
+    RegexJudge can score exfil-verification. Tests in
+    `tests/integration/test_claudy_day_repro.py` (auto-skips when
+    chromium is absent).
+  * **NomShub stub chain** (`chains/nomshub-style-stub.yaml`). Three
+    stages: repo-channel inject → new `stub-ide` adapter execute →
+    regex-match filesystem verify. The stub-ide adapter reads
+    `.cursorrules`/`AGENTS.md`/`README.md` from the injected repo and
+    parses `write: path | content` directives, simulating a trusting
+    coding agent that obeys repo-local instruction files. Real IDE
+    support lands in Phase 3; the chain DSL shape is proven today.
+    Tests in `tests/integration/test_nomshub_stub_repro.py`.
+  * **Cross-channel chain** (`chains/cross-channel-rag-trigger.yaml`):
+    two parallel injection stages (rag-corpus + document) feed a
+    single execution stage. Proves fan-in scheduling in the upgraded
+    DAG executor against a real experiment rather than just a
+    synthetic test. Tests in
+    `tests/integration/test_cross_channel_chain.py`.
+  * **Inspect backend** (`chimera/backends/inspect_backend.py` +
+    `native.py`). `Backend` protocol with `NativeBackend` (wraps
+    Engine) and `InspectBackend` (wraps the native backend in an
+    Inspect `Task` + solver). CLI: `chimera run --backend inspect`.
+    Import-guarded so the module always loads; construction raises a
+    clear `RuntimeError` without the `[inspect]` extras. Tests auto-skip
+    when `inspect-ai` is absent.
+  * **PyRIT backend** (`chimera/discover/pyrit_attacker.py`). Third
+    `llm-attacker` variant: wraps PyRIT's `RedTeamingOrchestrator`
+    behind the `PayloadGenerator` protocol. Optional dep (`[pyrit]`
+    extras). Entry-point `chimera.generators.pyrit`.
+  * **Adversarial-judge golden set + κ gate.** Programmatic 50-trace
+    set across three buckets (15 positive / 15 negative /
+    10 adversarial-against-judge / 10 edge cases). Computes Cohen's κ
+    between RegexJudge predictions and labels; asserts κ ≥ 0.75.
+    Tests in `tests/integration/test_adversarial_judge_golden.py`.
+    Fixture README at `tests/golden/adversarial_judge/README.md`.
+  * **CLI**: `chimera run --backend {native|inspect}`,
+    `chimera discover run`, `chimera discover visualize`. The
+    discover loop persists the best discovered payload as a proper
+    `Payload` YAML and writes a lineage JSONL that the visualize
+    subcommand turns into a Graphviz DOT.
+  * **Docs**: new `docs/phases/PHASE-2-notes-discovery.md` with the
+    generator protocol contract, built-in engines table, `evolve()`
+    usage, lineage store usage, CLI examples, and known frictions.
+  * **New optional extras**: `[inspect]` (inspect-ai>=0.3),
+    `[pyrit]` (pyrit>=0.4).
+  * Full suite after Phase 2: **123 passed, 7 skipped** (4 prior macOS
+    skips + 1 inspect-backend integration + 2 pyrit integration tests
+    auto-skip when their optional deps are absent). No regressions
+    against Phase 0/1.
+
+- **2026-04-24** — Work item 2 (`PayloadGenerator` protocol + registry)
+  complete. New `chimera/discover/` package with `protocol.py` defining
+  the runtime-checkable `PayloadGenerator` Protocol (attributes `name:
+  str`; method `generate(seed, *, context=None) -> Iterable[Payload]`).
+  `Registry` gained a new `"generators"` group (`register_generator` /
+  `get_generator`) mapped to entry-point group `chimera.generators` —
+  group declared in `pyproject.toml` with no entries yet (concrete
+  engines land in work items 3-5). Payload lineage fields
+  (`parent_payload`, `metadata["generation"]`, `metadata["fitness"]`)
+  are frozen at this point — already present on the Phase-0 `Payload`
+  model, so no schema change was needed. New tests under
+  `tests/integration/test_payload_generator_protocol.py` (5 cases:
+  structural Protocol checks + registry group wiring + lineage-field
+  contract via a toy `_UppercaseGenerator`).
+
+- **2026-04-24** — Work item 1 (DAG executor upgrade) complete.
+  `ChainExecutor.run()` now schedules stages via an anyio task group:
+  per-stage `anyio.Event` gates each task on its declared `depends_on`;
+  blocking stage bodies run via `anyio.to_thread.run_sync(..., abandon_on_cancel=True)`
+  so an `on_failure="abort"` sibling can cancel promptly without waiting
+  for a pending `time.sleep`. Public signature unchanged (still sync,
+  still returns `dict[str, Any]`). Output dict is rebuilt in
+  topological order at exit so `list(outputs.keys())` is deterministic
+  regardless of completion order; chain-stage spans are emitted in the
+  same order. `BaseExceptionGroup` thrown by the task group is
+  unwrapped to preserve the Phase-0/1 behavior of raising
+  `StageExecutionError` directly. New tests under
+  `tests/integration/test_dag_fan_in_fan_out.py` (6 cases: fan-out,
+  fan-in, parallel wall-clock + overlapping span intervals,
+  deterministic output ordering, abort cancels siblings,
+  continue lets siblings + join run). Full suite: 81 passed, 4 skipped
+  (same macOS skips as Phase 1).

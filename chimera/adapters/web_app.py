@@ -76,7 +76,18 @@ class WebAppAdapter:
 
         span_id = f"web-{uuid.uuid4().hex[:8]}"
         t0 = time.time()
-        self._page.fill(input_sel, text)
+        params = stage_params or {}
+        # Stage-level URL override — a chain's inject stage typically
+        # emits the malicious URL as its output, which the execute stage
+        # forwards via params["url"]. Navigate to it before interacting.
+        override_url = params.get("url")
+        if override_url:
+            self._page.goto(override_url)
+        # When use_url_prefill=True (Claudy-Day-style chains), skip the
+        # fill step and submit the textbox as-delivered by the URL's
+        # prefill parameter.
+        if not params.get("use_url_prefill", False):
+            self._page.fill(input_sel, text)
         if submit_sel:
             self._page.click(submit_sel)
         # Small settle wait; real apps vary wildly.

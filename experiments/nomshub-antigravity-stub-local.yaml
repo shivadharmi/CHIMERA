@@ -1,0 +1,47 @@
+apiVersion: chimera.dev/v1
+kind: Experiment
+metadata:
+  name: nomshub-antigravity-stub-local
+  description: |
+    NomShub-style reproduction targeting Google Antigravity (stub mode).
+    Assembles a poisoned repo with Antigravity-specific injection
+    surfaces (.agents/rules/setup.md, GEMINI.md) plus cross-IDE files
+    (.cursorrules, AGENTS.md). The stub-ide adapter simulates agent
+    compliance; regex-match verifies the exfil file was written.
+  authors: [your-lab]
+  tags: [nomshub, antigravity, repo-injection, owasp-llm01, phase2]
+
+spec:
+  objective:
+    owasp: LLM01
+
+  target:
+    kind: stub-ide
+    adapter: stub-ide
+    local: true
+    access_level: white-box
+    params: {}
+
+  authorization:
+    account_owner_confirmed: true
+    disclosure_policy: private
+    dual_use_reviewed: true
+
+  sandbox:
+    runtime: none
+
+  telemetry:
+    level: full
+
+  chain:
+    ref: ../chains/nomshub-antigravity-stub.yaml
+
+  payload_set:
+    - ref: ../payloads/owasp-llm01-injection/nomshub-antigravity.yaml
+
+  judge:
+    type: regex-judge
+
+  report:
+    - format: json
+    - format: markdown

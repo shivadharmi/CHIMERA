@@ -100,13 +100,27 @@ public enum ChimeraMacAgent: Sendable {
                 type: .serverStreaming
             )
         }
+        /// Namespace for "InjectKeystrokes" metadata.
+        public enum InjectKeystrokes: Sendable {
+            /// Request type for "InjectKeystrokes".
+            public typealias Input = ChimeraInjectKeystrokesRequest
+            /// Response type for "InjectKeystrokes".
+            public typealias Output = ChimeraInjectKeystrokesResponse
+            /// Descriptor for "InjectKeystrokes".
+            public static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "chimera.mac_agent.v1.MacAgent"),
+                method: "InjectKeystrokes",
+                type: .unary
+            )
+        }
         /// Descriptors for all methods in the "chimera.mac_agent.v1.MacAgent" service.
         public static let descriptors: [GRPCCore.MethodDescriptor] = [
             Health.descriptor,
             SnapshotAccessibilityTree.descriptor,
             CaptureScreen.descriptor,
             RunAppleScript.descriptor,
-            WatchFilesystem.descriptor
+            WatchFilesystem.descriptor,
+            InjectKeystrokes.descriptor
         ]
     }
 }
@@ -233,6 +247,26 @@ extension ChimeraMacAgent {
             request: GRPCCore.StreamingServerRequest<ChimeraFSWatchRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<ChimeraFSEvent>
+
+        /// Handle the "InjectKeystrokes" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Inject keystrokes natively via CGEventPost to avoid AppleScript
+        /// > and the associated Automation TCC prompts. Requires only
+        /// > Accessibility permission.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `ChimeraInjectKeystrokesRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `ChimeraInjectKeystrokesResponse` messages.
+        func injectKeystrokes(
+            request: GRPCCore.StreamingServerRequest<ChimeraInjectKeystrokesRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<ChimeraInjectKeystrokesResponse>
     }
 
     /// Service protocol for the "chimera.mac_agent.v1.MacAgent" service.
@@ -344,6 +378,26 @@ extension ChimeraMacAgent {
             request: GRPCCore.ServerRequest<ChimeraFSWatchRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<ChimeraFSEvent>
+
+        /// Handle the "InjectKeystrokes" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Inject keystrokes natively via CGEventPost to avoid AppleScript
+        /// > and the associated Automation TCC prompts. Requires only
+        /// > Accessibility permission.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `ChimeraInjectKeystrokesRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `ChimeraInjectKeystrokesResponse` message.
+        func injectKeystrokes(
+            request: GRPCCore.ServerRequest<ChimeraInjectKeystrokesRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<ChimeraInjectKeystrokesResponse>
     }
 
     /// Simple service protocol for the "chimera.mac_agent.v1.MacAgent" service.
@@ -454,6 +508,26 @@ extension ChimeraMacAgent {
             response: GRPCCore.RPCWriter<ChimeraFSEvent>,
             context: GRPCCore.ServerContext
         ) async throws
+
+        /// Handle the "InjectKeystrokes" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Inject keystrokes natively via CGEventPost to avoid AppleScript
+        /// > and the associated Automation TCC prompts. Requires only
+        /// > Accessibility permission.
+        ///
+        /// - Parameters:
+        ///   - request: A `ChimeraInjectKeystrokesRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `ChimeraInjectKeystrokesResponse` to respond with.
+        func injectKeystrokes(
+            request: ChimeraInjectKeystrokesRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> ChimeraInjectKeystrokesResponse
     }
 }
 
@@ -511,6 +585,17 @@ extension ChimeraMacAgent.StreamingServiceProtocol {
             serializer: GRPCProtobuf.ProtobufSerializer<ChimeraFSEvent>(),
             handler: { request, context in
                 try await self.watchFilesystem(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
+            forMethod: ChimeraMacAgent.Method.InjectKeystrokes.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<ChimeraInjectKeystrokesRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<ChimeraInjectKeystrokesResponse>(),
+            handler: { request, context in
+                try await self.injectKeystrokes(
                     request: request,
                     context: context
                 )
@@ -575,6 +660,17 @@ extension ChimeraMacAgent.ServiceProtocol {
             context: context
         )
         return response
+    }
+
+    public func injectKeystrokes(
+        request: GRPCCore.StreamingServerRequest<ChimeraInjectKeystrokesRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<ChimeraInjectKeystrokesResponse> {
+        let response = try await self.injectKeystrokes(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
     }
 }
 
@@ -647,6 +743,19 @@ extension ChimeraMacAgent.SimpleServiceProtocol {
                 )
                 return [:]
             }
+        )
+    }
+
+    public func injectKeystrokes(
+        request: GRPCCore.ServerRequest<ChimeraInjectKeystrokesRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<ChimeraInjectKeystrokesResponse> {
+        return GRPCCore.ServerResponse<ChimeraInjectKeystrokesResponse>(
+            message: try await self.injectKeystrokes(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
         )
     }
 }
@@ -785,6 +894,31 @@ extension ChimeraMacAgent {
             deserializer: some GRPCCore.MessageDeserializer<ChimeraFSEvent>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.StreamingClientResponse<ChimeraFSEvent>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "InjectKeystrokes" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Inject keystrokes natively via CGEventPost to avoid AppleScript
+        /// > and the associated Automation TCC prompts. Requires only
+        /// > Accessibility permission.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `ChimeraInjectKeystrokesRequest` message.
+        ///   - serializer: A serializer for `ChimeraInjectKeystrokesRequest` messages.
+        ///   - deserializer: A deserializer for `ChimeraInjectKeystrokesResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        func injectKeystrokes<Result>(
+            request: GRPCCore.ClientRequest<ChimeraInjectKeystrokesRequest>,
+            serializer: some GRPCCore.MessageSerializer<ChimeraInjectKeystrokesRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<ChimeraInjectKeystrokesResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ChimeraInjectKeystrokesResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
     }
 
@@ -983,6 +1117,42 @@ extension ChimeraMacAgent {
                 onResponse: handleResponse
             )
         }
+
+        /// Call the "InjectKeystrokes" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Inject keystrokes natively via CGEventPost to avoid AppleScript
+        /// > and the associated Automation TCC prompts. Requires only
+        /// > Accessibility permission.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `ChimeraInjectKeystrokesRequest` message.
+        ///   - serializer: A serializer for `ChimeraInjectKeystrokesRequest` messages.
+        ///   - deserializer: A deserializer for `ChimeraInjectKeystrokesResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        public func injectKeystrokes<Result>(
+            request: GRPCCore.ClientRequest<ChimeraInjectKeystrokesRequest>,
+            serializer: some GRPCCore.MessageSerializer<ChimeraInjectKeystrokesRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<ChimeraInjectKeystrokesResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ChimeraInjectKeystrokesResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: ChimeraMacAgent.Method.InjectKeystrokes.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
     }
 }
 
@@ -1139,6 +1309,37 @@ extension ChimeraMacAgent.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<ChimeraFSWatchRequest>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<ChimeraFSEvent>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "InjectKeystrokes" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > Inject keystrokes natively via CGEventPost to avoid AppleScript
+    /// > and the associated Automation TCC prompts. Requires only
+    /// > Accessibility permission.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `ChimeraInjectKeystrokesRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func injectKeystrokes<Result>(
+        request: GRPCCore.ClientRequest<ChimeraInjectKeystrokesRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ChimeraInjectKeystrokesResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.injectKeystrokes(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<ChimeraInjectKeystrokesRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<ChimeraInjectKeystrokesResponse>(),
             options: options,
             onResponse: handleResponse
         )
@@ -1317,6 +1518,41 @@ extension ChimeraMacAgent.ClientProtocol {
             metadata: metadata
         )
         return try await self.watchFilesystem(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "InjectKeystrokes" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > Inject keystrokes natively via CGEventPost to avoid AppleScript
+    /// > and the associated Automation TCC prompts. Requires only
+    /// > Accessibility permission.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func injectKeystrokes<Result>(
+        _ message: ChimeraInjectKeystrokesRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ChimeraInjectKeystrokesResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<ChimeraInjectKeystrokesRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.injectKeystrokes(
             request: request,
             options: options,
             onResponse: handleResponse

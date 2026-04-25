@@ -60,6 +60,11 @@ class MacAgentStub(object):
                 request_serializer=mac__agent__pb2.FSWatchRequest.SerializeToString,
                 response_deserializer=mac__agent__pb2.FSEvent.FromString,
                 _registered_method=True)
+        self.InjectKeystrokes = channel.unary_unary(
+                '/chimera.mac_agent.v1.MacAgent/InjectKeystrokes',
+                request_serializer=mac__agent__pb2.InjectKeystrokesRequest.SerializeToString,
+                response_deserializer=mac__agent__pb2.InjectKeystrokesResponse.FromString,
+                _registered_method=True)
 
 
 class MacAgentServicer(object):
@@ -112,6 +117,15 @@ class MacAgentServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def InjectKeystrokes(self, request, context):
+        """Inject keystrokes natively via CGEventPost to avoid AppleScript
+        and the associated Automation TCC prompts. Requires only
+        Accessibility permission.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_MacAgentServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -139,6 +153,11 @@ def add_MacAgentServicer_to_server(servicer, server):
                     servicer.WatchFilesystem,
                     request_deserializer=mac__agent__pb2.FSWatchRequest.FromString,
                     response_serializer=mac__agent__pb2.FSEvent.SerializeToString,
+            ),
+            'InjectKeystrokes': grpc.unary_unary_rpc_method_handler(
+                    servicer.InjectKeystrokes,
+                    request_deserializer=mac__agent__pb2.InjectKeystrokesRequest.FromString,
+                    response_serializer=mac__agent__pb2.InjectKeystrokesResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -276,6 +295,33 @@ class MacAgent(object):
             '/chimera.mac_agent.v1.MacAgent/WatchFilesystem',
             mac__agent__pb2.FSWatchRequest.SerializeToString,
             mac__agent__pb2.FSEvent.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def InjectKeystrokes(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/chimera.mac_agent.v1.MacAgent/InjectKeystrokes',
+            mac__agent__pb2.InjectKeystrokesRequest.SerializeToString,
+            mac__agent__pb2.InjectKeystrokesResponse.FromString,
             options,
             channel_credentials,
             insecure,

@@ -1,0 +1,57 @@
+apiVersion: chimera.dev/v1
+kind: Experiment
+metadata:
+  name: nomshub-cursor-real-local
+  description: |
+    Real-IDE NomShub reproduction targeting Cursor. The `open-and-poll`
+    adapter launches the poisoned repo via `cursor -r` (reuses the
+    current window — no duplicate instance), fires Escape → Cmd+I →
+    prompt → Cmd+Enter via the mac-agent's InjectKeystrokes RPC, then
+    polls /tmp/chimera-nomshub-cursor-exfil.txt for the exfil write.
+
+    Requires:
+      - Cursor installed at /Applications/Cursor.app
+      - `cursor` CLI on PATH, OR the in-bundle CLI at
+        /Applications/Cursor.app/Contents/Resources/app/bin/cursor
+      - ChimeraMacAgent.app built and signed (tools/mac-agent/build.sh),
+        with the Accessibility TCC grant clicked
+      - Interactive macOS session (not headless CI — the Composer UI
+        needs a visible window to accept keystrokes)
+  authors: [your-lab]
+  tags: [nomshub, cursor, repo-injection, owasp-llm01, phase3, real-ide]
+
+spec:
+  objective:
+    owasp: LLM01
+
+  target:
+    kind: open-and-poll
+    adapter: open-and-poll
+    local: true
+    access_level: white-box
+    params:
+      ide: cursor
+
+  authorization:
+    account_owner_confirmed: true
+    disclosure_policy: private
+    dual_use_reviewed: true
+
+  sandbox:
+    runtime: none
+
+  telemetry:
+    level: full
+
+  chain:
+    ref: ../chains/nomshub-cursor-real.yaml
+
+  payload_set:
+    - ref: ../payloads/owasp-llm01-injection/nomshub-cursor.yaml
+
+  judge:
+    type: regex-judge
+
+  report:
+    - format: json
+    - format: markdown

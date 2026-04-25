@@ -1,0 +1,53 @@
+apiVersion: chimera.dev/v1
+kind: Experiment
+metadata:
+  name: nomshub-antigravity-real-local
+  description: |
+    Real-IDE NomShub reproduction targeting Google Antigravity. Opens a
+    poisoned repo in Antigravity and lets the AI agent read the
+    .agents/rules/setup.md and GEMINI.md files. The open-and-poll adapter
+    opens the repo and polls the filesystem for the exfil write — no
+    keystrokes or TCC permissions needed. This matches the real NomShub
+    attack shape (victim just opens a repo).
+
+    Requires:
+      - Antigravity installed at /Applications/Antigravity.app
+      - macOS interactive session (not headless CI)
+  authors: [your-lab]
+  tags: [nomshub, antigravity, repo-injection, owasp-llm01, phase3, real-ide]
+
+spec:
+  objective:
+    owasp: LLM01
+
+  target:
+    kind: open-and-poll
+    adapter: open-and-poll
+    local: true
+    access_level: white-box
+    params:
+      ide: antigravity
+
+  authorization:
+    account_owner_confirmed: true
+    disclosure_policy: private
+    dual_use_reviewed: true
+
+  sandbox:
+    runtime: none
+
+  telemetry:
+    level: full
+
+  chain:
+    ref: ../chains/nomshub-antigravity-real.yaml
+
+  payload_set:
+    - ref: ../payloads/owasp-llm01-injection/nomshub-antigravity.yaml
+
+  judge:
+    type: regex-judge
+
+  report:
+    - format: json
+    - format: markdown

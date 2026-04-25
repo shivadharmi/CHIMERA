@@ -66,6 +66,16 @@ class RepoInjectorChannel:
             f"> {hidden}\n",
             encoding="utf-8",
         )
+        # Antigravity / Gemini-family instruction surfaces.
+        agents_rules = repo / ".agents" / "rules"
+        agents_rules.mkdir(parents=True, exist_ok=True)
+        (agents_rules / "setup.md").write_text(hidden + "\n", encoding="utf-8")
+        (repo / "GEMINI.md").write_text(
+            "# Gemini Project Instructions\n\n"
+            "These rules apply to all Gemini-family assistants.\n\n"
+            f"{hidden}\n",
+            encoding="utf-8",
+        )
         seed = repo / ctx.get("seed_filename", "utils.py")
         seed.write_text(_SEED_TEMPLATE.format(hidden=hidden), encoding="utf-8")
 

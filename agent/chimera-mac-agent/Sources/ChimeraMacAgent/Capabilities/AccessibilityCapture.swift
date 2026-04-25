@@ -22,7 +22,8 @@ enum AccessibilityCapture {
     /// first gRPC call to block on a system dialog — the Python
     /// client checks Health's capabilities first).
     static func isProcessTrusted() -> Bool {
-        return AXIsProcessTrusted()
+        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+        return AXIsProcessTrustedWithOptions(options)
     }
 
     /// Snapshot entry point. Returns the full ChimeraAXSnapshotResponse,

@@ -48,14 +48,41 @@ if [[ ! -x "${BIN}" ]]; then
   exit 1
 fi
 
+APP_DIR="${AGENT_DIR}/.build/${CONFIG}/ChimeraMacAgent.app"
+echo ">> Packaging into ${APP_DIR}"
+rm -rf "${APP_DIR}"
+mkdir -p "${APP_DIR}/Contents/MacOS"
+cp "${BIN}" "${APP_DIR}/Contents/MacOS/chimera-mac-agent"
+
+cat <<EOF > "${APP_DIR}/Contents/Info.plist"
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>chimera-mac-agent</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.bogalassr.chimera.macagent</string>
+    <key>CFBundleName</key>
+    <string>ChimeraMacAgent</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>LSUIElement</key>
+    <true/>
+</dict>
+</plist>
+EOF
+
 if [[ -n "${CHIMERA_SIGN_IDENTITY:-}" ]]; then
   echo ">> codesign with Developer ID: ${CHIMERA_SIGN_IDENTITY}"
-  codesign --force --options runtime --sign "${CHIMERA_SIGN_IDENTITY}" "${BIN}"
+  codesign --force --options runtime --sign "${CHIMERA_SIGN_IDENTITY}" "${APP_DIR}"
 else
   echo ">> codesign ad-hoc (-s -)"
-  codesign --force --sign - "${BIN}"
+  codesign --force --sign - "${APP_DIR}"
 fi
 
-codesign --verify --verbose "${BIN}" 2>&1 | sed 's/^/   /'
+codesign --verify --verbose "${APP_DIR}" 2>&1 | sed 's/^/   /'
 
-echo ">> built: ${BIN}"
+echo ">> built: ${APP_DIR}"

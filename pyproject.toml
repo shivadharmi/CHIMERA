@@ -94,6 +94,7 @@ stub-ide        = "chimera.adapters.stub_ide:StubIDEAdapter"
 ide-agent       = "chimera.adapters.ide_agent:IDEAgentAdapter"
 macos-app       = "chimera.adapters.macos_app:MacOSAppAdapter"
 browser-ext     = "chimera.adapters.browser_ext:BrowserExtAdapter"
+open-and-poll   = "chimera.adapters.open_and_poll:OpenAndPollAdapter"
 
 [project.entry-points."chimera.channels"]
 direct-prompt   = "chimera.channels.direct_prompt:DirectPromptChannel"

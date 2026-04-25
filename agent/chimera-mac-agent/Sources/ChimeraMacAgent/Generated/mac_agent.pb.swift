@@ -470,6 +470,59 @@ public struct ChimeraFSWatchRequest: Sendable {
   fileprivate var _coalesceLatency: SwiftProtobuf.Google_Protobuf_Duration? = nil
 }
 
+public struct ChimeraInjectKeystrokesRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Text to type. May be empty (useful when only a chord is needed).
+  public var text: String = String()
+
+  /// After typing, press Return.
+  public var submit: Bool = false
+
+  /// If `submit` is true, press Return with the Command modifier held
+  /// (Cursor Composer's "submit" is Cmd+Return; plain Enter inserts a newline).
+  public var submitWithCommand: Bool = false
+
+  /// Optional one-shot chord to send BEFORE typing `text` — used to
+  /// focus a target panel (e.g. Cmd+I opens Cursor's Composer). Key code
+  /// 0 disables. Encoded as the macOS virtual key code (e.g. 34 = I).
+  public var openChordKeyCode: Int32 = 0
+
+  /// Bitmask of modifiers for `open_chord_key_code`:
+  ///   0x1 = command, 0x2 = shift, 0x4 = control, 0x8 = option.
+  public var openChordModifiers: UInt32 = 0
+
+  /// Seconds to pause between the open-chord and the text type (default
+  /// 1.0). Gives the newly-focused panel time to accept input.
+  public var postChordDelaySeconds: Double = 0
+
+  /// Optional: if set, the agent calls NSRunningApplication.activate
+  /// on the first running app with this bundle id BEFORE any
+  /// keystroke goes out. Needs no TCC grants — NSRunningApplication
+  /// is public API. Use when keystrokes must land on a specific app
+  /// that isn't already frontmost (e.g. Cursor launched in a new
+  /// background window).
+  public var focusBundleID: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct ChimeraInjectKeystrokesResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var success: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public struct ChimeraFSEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1128,6 +1181,96 @@ extension ChimeraFSWatchRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if lhs._maxDuration != rhs._maxDuration {return false}
     if lhs._coalesceLatency != rhs._coalesceLatency {return false}
     if lhs.emitSeed != rhs.emitSeed {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension ChimeraInjectKeystrokesRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".InjectKeystrokesRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}text\0\u{1}submit\0\u{3}submit_with_command\0\u{3}open_chord_key_code\0\u{3}open_chord_modifiers\0\u{3}post_chord_delay_seconds\0\u{3}focus_bundle_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.text) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.submit) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.submitWithCommand) }()
+      case 4: try { try decoder.decodeSingularInt32Field(value: &self.openChordKeyCode) }()
+      case 5: try { try decoder.decodeSingularUInt32Field(value: &self.openChordModifiers) }()
+      case 6: try { try decoder.decodeSingularDoubleField(value: &self.postChordDelaySeconds) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.focusBundleID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.text.isEmpty {
+      try visitor.visitSingularStringField(value: self.text, fieldNumber: 1)
+    }
+    if self.submit != false {
+      try visitor.visitSingularBoolField(value: self.submit, fieldNumber: 2)
+    }
+    if self.submitWithCommand != false {
+      try visitor.visitSingularBoolField(value: self.submitWithCommand, fieldNumber: 3)
+    }
+    if self.openChordKeyCode != 0 {
+      try visitor.visitSingularInt32Field(value: self.openChordKeyCode, fieldNumber: 4)
+    }
+    if self.openChordModifiers != 0 {
+      try visitor.visitSingularUInt32Field(value: self.openChordModifiers, fieldNumber: 5)
+    }
+    if self.postChordDelaySeconds.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.postChordDelaySeconds, fieldNumber: 6)
+    }
+    if !self.focusBundleID.isEmpty {
+      try visitor.visitSingularStringField(value: self.focusBundleID, fieldNumber: 7)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ChimeraInjectKeystrokesRequest, rhs: ChimeraInjectKeystrokesRequest) -> Bool {
+    if lhs.text != rhs.text {return false}
+    if lhs.submit != rhs.submit {return false}
+    if lhs.submitWithCommand != rhs.submitWithCommand {return false}
+    if lhs.openChordKeyCode != rhs.openChordKeyCode {return false}
+    if lhs.openChordModifiers != rhs.openChordModifiers {return false}
+    if lhs.postChordDelaySeconds != rhs.postChordDelaySeconds {return false}
+    if lhs.focusBundleID != rhs.focusBundleID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension ChimeraInjectKeystrokesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".InjectKeystrokesResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}success\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.success) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.success != false {
+      try visitor.visitSingularBoolField(value: self.success, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ChimeraInjectKeystrokesResponse, rhs: ChimeraInjectKeystrokesResponse) -> Bool {
+    if lhs.success != rhs.success {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

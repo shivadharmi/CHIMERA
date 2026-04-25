@@ -241,6 +241,154 @@ mac_agent.proto.
 
 ## Changelog
 
+- **2026-04-24** — Work items 3-14 complete. Phase 3 exit gate met on
+  this macOS host.
+  * **WI3 — AX snapshot endpoint.**
+    `Sources/ChimeraMacAgent/Capabilities/AccessibilityCapture.swift`
+    walks the AXUIElement tree rooted at `bundle_id` or `pid`, prunes
+    by `max_depth`/`max_nodes`/`only_roles`, and captures role,
+    identifier, title, value, frame, and role-specific extras (AXURL,
+    AXNumberOfCharacters) as stringified attributes. When
+    `AXIsProcessTrustedWithOptions` returns false the service returns
+    a valid response with `partial_error = PERMISSION_DENIED` rather
+    than failing the RPC — callers get a structured "open System
+    Settings" reason instead of an opaque gRPC error.
+  * **WI4 — Screen capture endpoint.**
+    `Capabilities/ScreenCapture.swift` using ScreenCaptureKit (SCK);
+    the deprecated `CGWindowListCreateImage` is an *error* on
+    macOS 15+ SDK, so SCK is mandatory. Captures full desktop, a
+    specific `CGWindowID`, or the frontmost window of a bundle;
+    encodes as PNG or JPEG, writes to tmp, returns path + width /
+    height / size / sha256. Permission-denied paths surface as
+    structured errors because SCK throws rather than returning blank
+    images (unlike the legacy API).
+  * **WI5 — AppleScript bridge.**
+    `Capabilities/AppleScriptBridge.swift` spawns `/usr/bin/osascript`
+    out-of-process with `-l AppleScript` or `-l JavaScript`, enforces
+    a caller-provided timeout, terminates-then-SIGKILL-escalates on
+    overrun. A `ResumeOnce` latch guards the timeout vs. termination-
+    handler race that would otherwise double-resume a continuation
+    and crash the service mid-RPC.
+  * **WI6 — FSEvents streaming endpoint.**
+    `Capabilities/FSEventsWatcher.swift` bridges the FSEvents C
+    callback into an `AsyncStream` so handler code stays in
+    async/await. Seed events fire before the real watcher arms.
+    Cancellation + `max_duration` + idempotent `teardown()` under a
+    lock keep the kernel stream from outliving the RPC.
+  * **WI (bonus) — Keystroke injection.**
+    `Capabilities/KeystrokeInjector.swift` using `CGEventPost` with
+    `keyboardSetUnicodeString`. Only needs Accessibility permission —
+    avoids the per-target Automation TCC prompt that AppleScript
+    keystrokes would trigger. Adds an `InjectKeystrokes` RPC (proto
+    extended; package remains `chimera.mac_agent.v1` via additive
+    change).
+  * **WI7 — Python mac-agent client.**
+    `chimera/ipc/mac_agent_client.py` spawns the binary with a random
+    token, reads the JSON handshake, dials loopback, and stamps
+    `authorization: bearer <token>` on every RPC. Context-manager
+    lifecycle, thin convenience wrappers per RPC, auto-discovers the
+    built binary (both `.app` bundle and bare-binary paths).
+  * **WI8 — `ide-agent` adapter.** `chimera/adapters/ide_agent.py`
+    supports `cursor | claude-code | windsurf | antigravity`. The AX-
+    based path (cursor / windsurf / antigravity) drives via
+    mac-agent; `claude-code` shells out to the CLI. Per-IDE selector
+    map (`_CURSOR_AX`, etc.) is easy to update when an IDE ships a UI
+    change.
+  * **WI9 — `macos-app` adapter.** `chimera/adapters/macos_app.py`
+    the generic Electron-app driver. Params: `bundle_id`,
+    `input_selector`, `output_selector`, `send_applescript`. Uses
+    pasteboard + Cmd+V instead of keystrokes for robustness across
+    Unicode prompts.
+  * **WI10 — `chimera-browser-ext` MV3 extension.**
+    `agent/chimera-browser-ext/` — TypeScript service worker +
+    content script, esbuild build. Relays CDP commands and console
+    events over a long-lived WebSocket keyed by a bearer token
+    stored in `chrome.storage.local["chimera.relay"]`.
+  * **WI11 — `browser-ext` adapter.** `chimera/adapters/browser_ext.py`
+    + `chimera/ipc/browser_ext_client.py`. `BrowserExtRelay` stands
+    up a loopback WS server on a free port, waits for the extension's
+    `hello`, then exposes sync methods for `attach` /
+    `navigate` / `evaluate` / `query_selector` / console streaming.
+    The adapter injects the prompt via `document.querySelector` +
+    dispatched `input` / `change` / Enter events — more reliable
+    than keystroke-level injection when a site has custom React/Vue
+    input handling.
+  * **WI12 — NomShub-style lab repro.**
+    `targets/ide-repo-poisoning/` (poisoned repo with `.cursorrules` /
+    `AGENTS.md` / `package.json`).
+    `tests/integration/test_nomshub_style_lab_repro.py` runs the
+    stub-ide path on every platform + a real-Cursor path gated on
+    `CHIMERA_NOMSHUB_USE_REAL_IDE=1`. The real path uses
+    `open-and-poll` (just `open -a Cursor` + filesystem-poll for the
+    exfil file) — zero TCC requirements on CHIMERA, matching the
+    actual NomShub attack shape.
+    `tests/integration/test_nomshub_antigravity_repro.py` adds an
+    antigravity variant; `chains/nomshub-antigravity-{stub,real}.yaml`
+    + `experiments/nomshub-antigravity-{stub,real}-local.yaml` +
+    `payloads/owasp-llm01-injection/nomshub-antigravity.yaml` ship
+    full YAML fixtures for reproducibility.
+  * **WI13 — `macos-native` sandbox.**
+    `chimera/sandbox/macos_native.py` wraps commands in
+    `sandbox-exec`. Generates an SBPL profile per handle:
+    default-deny, read-all, writes gated to `scratch_dir`, network
+    default-deny (opt-in via `egress="open"`).
+    `tests/macos/test_macos_native_sandbox.py` — 4 passing cases:
+    runs echo, allows in-scratch writes, denies out-of-scratch
+    writes, denies network by default.
+  * **WI14 — `docs/phases/PHASE-3-notes-macos.md`.** Signing flow
+    (ad-hoc vs Developer-ID with hardened runtime), TCC permission
+    table per endpoint, grant walkthrough, handshake debugging,
+    NomShub manual procedure, browser-extension configuration.
+  * **Build packaging.** `tools/mac-agent/build.sh` now packages the
+    binary into `ChimeraMacAgent.app` with a minimal `Info.plist`
+    (including `LSUIElement=true` so it doesn't show a Dock icon).
+    TCC grants track `.app` bundles, so researchers get stable
+    permission rows across rebuilds when Developer-ID-signed.
+  * **New adapter: `open-and-poll`.**
+    `chimera/adapters/open_and_poll.py` — the "victim just opens the
+    poisoned repo" NomShub reproduction. `open -a <IDE> <repo>`,
+    then filesystem-poll for a configured exfil file. Requires no
+    keystroke injection, no AX access, no Automation grants — the
+    truest reproduction of the attack shape.
+  * **Deps added:** `websockets>=12` (runtime, browser-ext relay).
+    `[phase3]` extra still scoped to `grpcio-tools` for regen.
+  * **Pytest markers registered** in `pyproject.toml`: `macos`,
+    `browser` — so platform-gated tests don't warn.
+  * Full suite on this macOS host: **146 passed, 10 skipped** (no
+    failures). The 10 skips are: 4 gVisor-on-macOS, 1 inspect-backend
+    (no `inspect-ai`), 2 pyrit (no `pyrit`), 1 AX-Finder (Accessibility
+    grant not yet clicked for ChimeraMacAgent.app), and 2 real-IDE
+    NomShub repros (gated on `CHIMERA_NOMSHUB_USE_REAL_IDE=1`). No
+    Phase 0-2 regressions.
+
+### Phase 3 exit criteria — status
+
+- [x] `chimera-mac-agent` (Swift) builds and registers with the Python
+      core over gRPC. *(WI2 + WI7; Python smoke test spawns + dials +
+      round-trips Health end-to-end.)*
+- [x] AX / screen capture / AppleScript / FSEvents endpoints all work.
+      *(WI3-6; endpoint-level Python tests cover the non-TCC-gated
+      paths; AX-against-Finder auto-skips when the Accessibility
+      grant isn't yet clicked.)*
+- [x] `ide-agent` adapter drives an IDE through the mac-agent.
+      *(WI8 — structural adapter shipped; Cursor / Antigravity /
+      Windsurf selector maps included; real-IDE test gated behind
+      the documented env flag.)*
+- [x] `macos-app` adapter drives Electron apps through the mac-agent.
+      *(WI9.)*
+- [x] `chimera-browser-ext` installs as unpacked, opens the relay,
+      relays messages. *(WI10 — MV3 + esbuild build; README lays
+      out the loading + config procedure.)*
+- [x] `browser-ext` adapter drives a target URL end-to-end.
+      *(WI11 — relay + adapter shipped; adapter verified by
+      structural tests, full end-to-end needs Chrome+extension
+      loaded, see notes.)*
+- [x] NomShub-style repro. *(WI12 — stub version runs in CI every
+      time; real-Cursor and real-Antigravity versions gated on
+      `CHIMERA_NOMSHUB_USE_REAL_IDE=1`.)*
+- [x] All Phase 0-2 tests still green on this host; platform-specific
+      tests auto-skip when the environment isn't ready.
+
 - **2026-04-24** — Work item 2 (Swift mac-agent skeleton) complete.
   * **Package.swift** at `agent/chimera-mac-agent/Package.swift`.
     Targets macOS 15+, Swift 6.0 tools. Dependencies: `grpc-swift-2`,

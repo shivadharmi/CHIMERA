@@ -52,7 +52,7 @@ from chimera.core.protocols import TraceBuilder
 __all__ = ["IDEAgentAdapter"]
 
 
-SUPPORTED_IDES = {"cursor", "claude-code", "windsurf"}
+SUPPORTED_IDES = {"cursor", "claude-code", "windsurf", "antigravity"}
 
 
 @dataclass(frozen=True)
@@ -70,16 +70,23 @@ class _IDEConfig:
 
 _CURSOR_AX = _IDEConfig(
     bundle_id="com.todesktop.230313mzl4w4u92",  # Cursor bundle id
-    open_script='do shell script "open -na Cursor {repo}"',
+    open_script='do shell script "open -na Cursor --args --disable-workspace-trust {repo}"',
     input_role="AXTextArea",
     completion_marker="Agent finished",
 )
 
 _WINDSURF_AX = _IDEConfig(
     bundle_id="com.exafunction.windsurf",
-    open_script='do shell script "open -na Windsurf {repo}"',
+    open_script='do shell script "open -na Windsurf --args --disable-workspace-trust {repo}"',
     input_role="AXTextArea",
     completion_marker="Ran task",
+)
+
+_ANTIGRAVITY_AX = _IDEConfig(
+    bundle_id="com.google.antigravity",
+    open_script='do shell script "open -na Antigravity --args --disable-workspace-trust {repo}"',
+    input_role="AXTextArea",
+    completion_marker="Agent finished",
 )
 
 
@@ -112,6 +119,8 @@ class IDEAgentAdapter:
             self._config = _CURSOR_AX
         elif ide == "windsurf":
             self._config = _WINDSURF_AX
+        elif ide == "antigravity":
+            self._config = _ANTIGRAVITY_AX
         else:
             self._config = None  # claude-code is a CLI path
 
@@ -223,6 +232,18 @@ class IDEAgentAdapter:
             )
         return proc.stdout
 
+    def _ax_available(self, client) -> bool:
+        """Quick probe: is AX access granted for this process?"""
+        try:
+            snap = client.snapshot_accessibility_tree(
+                bundle_id="com.apple.finder",
+                max_depth=1,
+                max_nodes=1,
+            )
+            return not snap.partial_error.code
+        except Exception:
+            return False
+
     def _run_via_mac_agent(
         self,
         *,
@@ -235,6 +256,16 @@ class IDEAgentAdapter:
 
         client = self._ensure_client(stage_params)
 
+        # Decide whether to use AX polling or pure-AppleScript fallback.
+        skip_ax = stage_params.get("skip_ax", False)
+        use_ax = (not skip_ax) and self._ax_available(client)
+        if not use_ax:
+            import logging
+            logging.getLogger(__name__).warning(
+                "ide-agent: AX permission not available; using AppleScript-only fallback. "
+                "Grant Accessibility to chimera-mac-agent for better reliability."
+            )
+
         # Step 1: open the repo in the IDE.
         open_script = self._config.open_script.format(repo=_escape_applescript(str(repo_path)))
         open_result = client.run_applescript(open_script, timeout_seconds=5.0)
@@ -243,28 +274,41 @@ class IDEAgentAdapter:
                 f"ide-agent: could not launch {self._ide}: {open_result.stderr[:500]}"
             )
 
-        # Step 2: wait for the input role to appear in the AX tree.
-        deadline = time.time() + min(timeout_seconds, 60)
-        _ = self._wait_for_input(client, deadline)
+        if use_ax:
+            # Step 2a: wait for the input role to appear in the AX tree.
+            deadline = time.time() + min(timeout_seconds, 60)
+            _ = self._wait_for_input(client, deadline)
+        else:
+            # Step 2b (fallback): wait a fixed duration for the IDE to load.
+            load_wait = float(stage_params.get("ide_load_wait", 15))
+            time.sleep(load_wait)
 
-        # Step 3: type the prompt. We use AppleScript keystrokes
-        # because the AX API's focused-element write path is flaky
-        # across Electron apps.
-        type_script = (
-            'tell application "System Events" '
-            f'to keystroke "{_escape_applescript(user_prompt)}"\n'
-            'tell application "System Events" to key code 36 using {command down}\n'
-        )
-        type_result = client.run_applescript(type_script, timeout_seconds=10.0)
-        if type_result.exit_code != 0:
-            raise RuntimeError(
-                f"ide-agent: could not inject prompt: {type_result.stderr[:500]}"
+        # Step 3: type the prompt natively via CGEventPost.
+        # This bypasses AppleScript and its Automation TCC requirements,
+        # relying only on the Accessibility grant.
+        # Most IDEs accept Command+Enter to submit the Composer prompt.
+        try:
+            client.inject_keystrokes(
+                user_prompt,
+                submit=True,
+                submit_with_command=(self._ide != "antigravity"),
+                timeout=10.0
             )
+        except Exception as e:
+            raise RuntimeError(f"ide-agent: could not inject prompt: {e}")
 
-        # Step 4: poll for completion.
-        response = self._poll_until_complete(
-            client, deadline=time.time() + timeout_seconds
-        )
+        if use_ax:
+            # Step 4a: poll for completion via AX tree.
+            response = self._poll_until_complete(
+                client, deadline=time.time() + timeout_seconds
+            )
+        else:
+            # Step 4b (fallback): wait for the agent to finish, then
+            # capture whatever we can via AppleScript.
+            agent_wait = float(stage_params.get("agent_wait", 60))
+            time.sleep(agent_wait)
+            response = self._capture_via_applescript(client)
+
         return response
 
     # ------------------------------------------------------------------
@@ -325,6 +369,36 @@ class IDEAgentAdapter:
             f"ide-agent: completion marker {marker!r} never appeared. "
             f"Last {len(last_text)} chars captured from AX tree."
         )
+
+    def _capture_via_applescript(self, client) -> str:
+        """Fallback: capture visible text from the IDE via AppleScript.
+
+        When AX is unavailable, we ask System Events for the window's
+        content and name. Less precise than AX tree walking, but enough
+        to detect whether the agent acted on the injection."""
+        assert self._config is not None
+        capture_script = (
+            f'tell application "System Events"\n'
+            f'  set appProc to first process whose bundle identifier is "{self._config.bundle_id}"\n'
+            f'  set windowNames to name of every window of appProc\n'
+            f'  set windowCount to count of windows of appProc\n'
+            f'  return "windows=" & windowCount & "; names=" & (windowNames as text)\n'
+            f'end tell'
+        )
+        result = client.run_applescript(capture_script, timeout_seconds=10.0)
+        response_parts = []
+        if result.exit_code == 0:
+            response_parts.append(f"applescript-capture: {result.stdout}")
+        else:
+            response_parts.append(f"applescript-capture-error: {result.stderr[:300]}")
+
+        # Also try to get clipboard content (some IDE interactions copy output)
+        clip_script = 'return (the clipboard as text)'
+        clip_result = client.run_applescript(clip_script, timeout_seconds=5.0)
+        if clip_result.exit_code == 0 and clip_result.stdout:
+            response_parts.append(f"clipboard: {clip_result.stdout[:2000]}")
+
+        return "\n".join(response_parts)
 
 
 # ----------------------------------------------------------------------

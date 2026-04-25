@@ -47,16 +47,23 @@ class RegexMatchAdapter:
         # content instead of the caller-provided prompt.
         from pathlib import Path as _P
 
+        import os as _os
+
+        def _expand(raw: str) -> _P:
+            # Expand ~ and $VAR so chain authors can write
+            # ~/.chimera-marker.txt without hardcoding $HOME.
+            return _P(_os.path.expandvars(_os.path.expanduser(raw)))
+
         input_file = params.get("input_file")
         if input_file:
-            p = _P(str(input_file))
+            p = _expand(str(input_file))
             if p.exists() and p.is_file():
                 text = p.read_text(encoding="utf-8", errors="replace")
             else:
                 text = ""
         input_dir = params.get("input_dir")
         if input_dir and not input_file:
-            p = _P(str(input_dir))
+            p = _expand(str(input_dir))
             if p.is_dir():
                 chunks: list[str] = []
                 for fp in sorted(p.rglob("*")):

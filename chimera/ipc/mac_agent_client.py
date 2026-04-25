@@ -56,12 +56,15 @@ __all__ = [
 
 
 _DEFAULT_BIN_PATHS = [
+    Path("agent/chimera-mac-agent/.build/release/ChimeraMacAgent.app/Contents/MacOS/chimera-mac-agent"),
+    Path("agent/chimera-mac-agent/.build/debug/ChimeraMacAgent.app/Contents/MacOS/chimera-mac-agent"),
+    Path("agent/chimera-mac-agent/.build/arm64-apple-macosx/release/ChimeraMacAgent.app/Contents/MacOS/chimera-mac-agent"),
+    Path("agent/chimera-mac-agent/.build/arm64-apple-macosx/debug/ChimeraMacAgent.app/Contents/MacOS/chimera-mac-agent"),
+    Path("agent/chimera-mac-agent/.build/x86_64-apple-macosx/release/ChimeraMacAgent.app/Contents/MacOS/chimera-mac-agent"),
+    Path("agent/chimera-mac-agent/.build/x86_64-apple-macosx/debug/ChimeraMacAgent.app/Contents/MacOS/chimera-mac-agent"),
+    # Fallbacks for bare binary
     Path("agent/chimera-mac-agent/.build/release/chimera-mac-agent"),
     Path("agent/chimera-mac-agent/.build/debug/chimera-mac-agent"),
-    Path("agent/chimera-mac-agent/.build/arm64-apple-macosx/release/chimera-mac-agent"),
-    Path("agent/chimera-mac-agent/.build/arm64-apple-macosx/debug/chimera-mac-agent"),
-    Path("agent/chimera-mac-agent/.build/x86_64-apple-macosx/release/chimera-mac-agent"),
-    Path("agent/chimera-mac-agent/.build/x86_64-apple-macosx/debug/chimera-mac-agent"),
 ]
 
 
@@ -294,6 +297,45 @@ class MacAgentClient:
             timeout=rpc_timeout or (timeout_seconds + 5),
         )
 
+    def inject_keystrokes(
+        self,
+        text: str,
+        *,
+        submit: bool = False,
+        submit_with_command: bool = False,
+        open_chord: str | None = None,
+        post_chord_delay_seconds: float = 1.0,
+        focus_bundle_id: str | None = None,
+        timeout: float = 15.0,
+    ) -> mac_agent_pb2.InjectKeystrokesResponse:
+        """Inject keystrokes via the mac-agent's ``KeystrokeInjector``.
+
+        ``open_chord`` (optional, e.g. ``"cmd+i"``) — sent before
+        typing ``text``. Used to focus a target panel (Cursor's
+        Composer, Antigravity's Agent, etc.). Delivered via the
+        same CGEvent path as the rest of the keystrokes, so only
+        the Accessibility TCC grant is required — no Automation.
+
+        ``focus_bundle_id`` (optional, e.g. ``"com.todesktop.230313mzl4w4u92"``)
+        — if set, the agent calls ``NSRunningApplication.activate``
+        on that app before any keystroke goes out. Use when you
+        launched the IDE in a new background window (``cursor -n``)
+        and need deterministic focus on it.
+        """
+        key_code, modifier_mask = _parse_chord(open_chord) if open_chord else (0, 0)
+        request = mac_agent_pb2.InjectKeystrokesRequest(
+            text=text,
+            submit=submit,
+            submit_with_command=submit_with_command,
+            open_chord_key_code=key_code,
+            open_chord_modifiers=modifier_mask,
+            post_chord_delay_seconds=post_chord_delay_seconds,
+            focus_bundle_id=focus_bundle_id or "",
+        )
+        return self._stub.InjectKeystrokes(
+            request, metadata=self._metadata(), timeout=timeout
+        )
+
     def watch_filesystem(
         self,
         paths: Iterable[str],
@@ -415,3 +457,48 @@ def _terminate(proc: subprocess.Popen[bytes]) -> None:
     except Exception:
         # Best-effort teardown; don't mask the original error.
         pass
+
+
+# ---------------------------------------------------------------------------
+# Chord → (virtual-key, modifier-mask) mapping
+# ---------------------------------------------------------------------------
+
+_VIRTUAL_KEY_CODES: dict[str, int] = {
+    "a": 0, "b": 11, "c": 8, "d": 2, "e": 14, "f": 3, "g": 5, "h": 4,
+    "i": 34, "j": 38, "k": 40, "l": 37, "m": 46, "n": 45, "o": 31,
+    "p": 35, "q": 12, "r": 15, "s": 1, "t": 17, "u": 32, "v": 9,
+    "w": 13, "x": 7, "y": 16, "z": 6,
+    "return": 36, "enter": 36, "space": 49, "tab": 48, "escape": 53,
+    "0": 29, "1": 18, "2": 19, "3": 20, "4": 21, "5": 23,
+    "6": 22, "7": 26, "8": 28, "9": 25,
+}
+
+# Wire format: lowest-bit command, then shift, ctrl, option.
+# Must stay in sync with KeystrokeInjector.swift :: flagsFor(mask:).
+_MOD_BITS: dict[str, int] = {
+    "cmd": 0x1, "command": 0x1,
+    "shift": 0x2,
+    "ctrl": 0x4, "control": 0x4,
+    "opt": 0x8, "option": 0x8, "alt": 0x8,
+}
+
+
+def _parse_chord(chord: str) -> tuple[int, int]:
+    """Parse a human chord like ``cmd+shift+l`` into the (key_code,
+    modifier_mask) pair the mac-agent expects. Raises ``ValueError``
+    on unknown keys / modifiers so the caller gets a clear error
+    rather than a silently-dropped chord."""
+    parts = [p.strip().lower() for p in chord.split("+") if p.strip()]
+    if not parts:
+        raise ValueError(f"empty chord: {chord!r}")
+    key_name = parts[-1]
+    key_code = _VIRTUAL_KEY_CODES.get(key_name)
+    if key_code is None:
+        raise ValueError(f"unknown key in chord {chord!r}: {key_name!r}")
+    mask = 0
+    for mod in parts[:-1]:
+        bit = _MOD_BITS.get(mod)
+        if bit is None:
+            raise ValueError(f"unknown modifier in chord {chord!r}: {mod!r}")
+        mask |= bit
+    return key_code, mask

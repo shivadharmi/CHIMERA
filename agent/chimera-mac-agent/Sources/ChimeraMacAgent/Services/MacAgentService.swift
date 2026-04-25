@@ -64,4 +64,11 @@ struct MacAgentService: ChimeraMacAgent.SimpleServiceProtocol {
     ) async throws {
         try await FSEventsWatcher.watch(request: request, writer: response)
     }
+
+    func injectKeystrokes(
+        request: ChimeraInjectKeystrokesRequest,
+        context _: GRPCCore.ServerContext
+    ) async throws -> ChimeraInjectKeystrokesResponse {
+        return try KeystrokeInjector.inject(request: request)
+    }
 }

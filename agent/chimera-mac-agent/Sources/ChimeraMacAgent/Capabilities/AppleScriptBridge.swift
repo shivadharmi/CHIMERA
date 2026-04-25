@@ -12,6 +12,22 @@
 import GRPCCore
 import SwiftProtobuf
 
+/// Single-shot atomic flag used to guarantee we only resume a
+/// continuation once, even when both the timeout timer and the
+/// Process terminationHandler race to get there first.
+private final class ResumeOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var fired = false
+
+    func claim() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if fired { return false }
+        fired = true
+        return true
+    }
+}
+
 enum AppleScriptBridge {
     /// Default timeout when the caller omits one.
     private static let defaultTimeout: TimeInterval = 10
@@ -90,21 +106,26 @@ enum AppleScriptBridge {
         }
         try? inputPipe.fileHandleForWriting.close()
 
-        // Race the process against a timeout task.
+        // Race the process against a timeout. Both the timer and the
+        // termination handler can fire; the atomic flag ensures only
+        // the first one resumes the continuation (double-resume would
+        // crash, and previously did under SIGTERM: timer fires →
+        // terminate() → termination handler → second resume → crash →
+        // gRPC channel closes → UNAVAILABLE).
+        let resolver = ResumeOnce()
         let timedOut = await withCheckedContinuation { continuation in
             let timeoutWorkItem = DispatchWorkItem {
+                guard resolver.claim() else { return }
                 if process.isRunning {
                     process.terminate()
-                    // Give SIGTERM 500ms before escalating.
+                    // Give SIGTERM 500ms before escalating to SIGKILL.
                     DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) {
                         if process.isRunning {
                             kill(process.processIdentifier, SIGKILL)
                         }
                     }
-                    continuation.resume(returning: true)
-                } else {
-                    continuation.resume(returning: false)
                 }
+                continuation.resume(returning: true)
             }
             DispatchQueue.global().asyncAfter(
                 deadline: .now() + timeout,
@@ -112,9 +133,17 @@ enum AppleScriptBridge {
             )
             process.terminationHandler = { _ in
                 timeoutWorkItem.cancel()
+                guard resolver.claim() else { return }
                 continuation.resume(returning: false)
             }
         }
+
+        // Make sure the child is reaped before we drain pipes. Without
+        // this, `terminationStatus` can be queried before the SIGTERM
+        // we sent actually took — the returned exit code then comes
+        // back as whatever stale value Foundation had, not the signal-
+        // terminated one.
+        process.waitUntilExit()
 
         // Drain remaining bytes from both pipes.
         let stdoutData = try outputPipe.fileHandleForReading.readToEnd() ?? Data()

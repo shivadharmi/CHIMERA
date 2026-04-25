@@ -29,6 +29,7 @@ def register_builtin_plugins() -> None:
     from chimera.adapters.macos_app import MacOSAppAdapter
     from chimera.adapters.mcp_client import MCPClientAdapter
     from chimera.adapters.mock_llm import MockLLMAdapter
+    from chimera.adapters.open_and_poll import OpenAndPollAdapter
     from chimera.adapters.regex_match import RegexMatchAdapter
     from chimera.adapters.stub_ide import StubIDEAdapter
     from chimera.adapters.web_app import WebAppAdapter
@@ -44,6 +45,7 @@ def register_builtin_plugins() -> None:
     reg.register_adapter("ide-agent", IDEAgentAdapter)
     reg.register_adapter("macos-app", MacOSAppAdapter)
     reg.register_adapter("browser-ext", BrowserExtAdapter)
+    reg.register_adapter("open-and-poll", OpenAndPollAdapter)
 
     from chimera.channels.direct_prompt import DirectPromptChannel
     from chimera.channels.document_injector import DocumentInjectorChannel

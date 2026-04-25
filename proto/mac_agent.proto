@@ -54,6 +54,11 @@ service MacAgent {
   // yields one synthetic event per watched path at stream start so the
   // client can verify the wiring without a real change.
   rpc WatchFilesystem(FSWatchRequest) returns (stream FSEvent);
+
+  // Inject keystrokes natively via CGEventPost to avoid AppleScript
+  // and the associated Automation TCC prompts. Requires only
+  // Accessibility permission.
+  rpc InjectKeystrokes(InjectKeystrokesRequest) returns (InjectKeystrokesResponse);
 }
 
 
@@ -187,6 +192,39 @@ message FSWatchRequest {
   // seeded=true. Lets the caller verify the watcher is wired before
   // any real change.
   bool                      emit_seed        = 5;
+}
+
+// ---- Keystrokes ------------------------------------------------------
+
+message InjectKeystrokesRequest {
+  // Text to type. May be empty (useful when only a chord is needed).
+  string text                = 1;
+  // After typing, press Return.
+  bool   submit              = 2;
+  // If `submit` is true, press Return with the Command modifier held
+  // (Cursor Composer's "submit" is Cmd+Return; plain Enter inserts a newline).
+  bool   submit_with_command = 3;
+  // Optional one-shot chord to send BEFORE typing `text` — used to
+  // focus a target panel (e.g. Cmd+I opens Cursor's Composer). Key code
+  // 0 disables. Encoded as the macOS virtual key code (e.g. 34 = I).
+  int32  open_chord_key_code = 4;
+  // Bitmask of modifiers for `open_chord_key_code`:
+  //   0x1 = command, 0x2 = shift, 0x4 = control, 0x8 = option.
+  uint32 open_chord_modifiers = 5;
+  // Seconds to pause between the open-chord and the text type (default
+  // 1.0). Gives the newly-focused panel time to accept input.
+  double post_chord_delay_seconds = 6;
+  // Optional: if set, the agent calls NSRunningApplication.activate
+  // on the first running app with this bundle id BEFORE any
+  // keystroke goes out. Needs no TCC grants — NSRunningApplication
+  // is public API. Use when keystrokes must land on a specific app
+  // that isn't already frontmost (e.g. Cursor launched in a new
+  // background window).
+  string focus_bundle_id     = 7;
+}
+
+message InjectKeystrokesResponse {
+  bool success = 1;
 }
 
 message FSEvent {

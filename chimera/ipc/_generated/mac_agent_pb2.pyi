@@ -181,6 +181,30 @@ class FSWatchRequest(_message.Message):
     emit_seed: bool
     def __init__(self, paths: _Optional[_Iterable[str]] = ..., recursive: bool = ..., max_duration: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., coalesce_latency: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., emit_seed: bool = ...) -> None: ...
 
+class InjectKeystrokesRequest(_message.Message):
+    __slots__ = ("text", "submit", "submit_with_command", "open_chord_key_code", "open_chord_modifiers", "post_chord_delay_seconds", "focus_bundle_id")
+    TEXT_FIELD_NUMBER: _ClassVar[int]
+    SUBMIT_FIELD_NUMBER: _ClassVar[int]
+    SUBMIT_WITH_COMMAND_FIELD_NUMBER: _ClassVar[int]
+    OPEN_CHORD_KEY_CODE_FIELD_NUMBER: _ClassVar[int]
+    OPEN_CHORD_MODIFIERS_FIELD_NUMBER: _ClassVar[int]
+    POST_CHORD_DELAY_SECONDS_FIELD_NUMBER: _ClassVar[int]
+    FOCUS_BUNDLE_ID_FIELD_NUMBER: _ClassVar[int]
+    text: str
+    submit: bool
+    submit_with_command: bool
+    open_chord_key_code: int
+    open_chord_modifiers: int
+    post_chord_delay_seconds: float
+    focus_bundle_id: str
+    def __init__(self, text: _Optional[str] = ..., submit: bool = ..., submit_with_command: bool = ..., open_chord_key_code: _Optional[int] = ..., open_chord_modifiers: _Optional[int] = ..., post_chord_delay_seconds: _Optional[float] = ..., focus_bundle_id: _Optional[str] = ...) -> None: ...
+
+class InjectKeystrokesResponse(_message.Message):
+    __slots__ = ("success",)
+    SUCCESS_FIELD_NUMBER: _ClassVar[int]
+    success: bool
+    def __init__(self, success: bool = ...) -> None: ...
+
 class FSEvent(_message.Message):
     __slots__ = ("timestamp", "path", "event_id", "created", "removed", "modified", "renamed", "is_directory", "is_symlink", "seeded", "raw_flags")
     TIMESTAMP_FIELD_NUMBER: _ClassVar[int]

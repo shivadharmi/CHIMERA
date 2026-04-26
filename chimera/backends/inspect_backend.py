@@ -95,9 +95,22 @@ class InspectBackend:
         bucket = self._collected_results
 
         @inspect_ai.solver.solver
-        def chimera_solver(state: Any, generate: Any) -> Any:
+        def chimera_solver() -> Any:
+            # inspect-ai's @solver decorator wraps a *factory* — the
+            # outer function takes no args and returns the actual
+            # solver coroutine. (Pre-0.3 versions had a different
+            # shape; updated in Phase 4 for inspect-ai >= 0.3.200.)
             async def solve(state: Any, generate: Any) -> Any:
-                results = native.run(experiment)
+                # Inspect 0.3+ runs the solver inside its own asyncio
+                # event loop. The native engine's ChainExecutor uses
+                # anyio.run internally, which raises "Already running
+                # asyncio in this thread" when called nested. Use
+                # anyio.to_thread.run_sync to drop into a worker thread
+                # whose event-loop slot is unbound — anyio.run inside
+                # that thread can then take it.
+                import anyio.to_thread
+
+                results = await anyio.to_thread.run_sync(native.run, experiment)
                 bucket.append(results)
                 # Return state unchanged; we're side-effecting.
                 return state

@@ -27,6 +27,7 @@ from typing import Any
 import yaml
 
 from chimera.core.models import (
+    ChannelKind,
     Experiment,
     Payload,
     PayloadContent,
@@ -175,6 +176,15 @@ class Engine:
         run_dir = self.runs_dir / str(experiment.id)
         run_dir.mkdir(parents=True, exist_ok=True)
 
+        # Sidecar: persist the experiment definition so downstream tools
+        # (e.g. chimera report publish) can inspect authorization +
+        # target metadata without re-loading the original YAML.
+        try:
+            exp_path = run_dir / "experiment.json"
+            exp_path.write_text(experiment.model_dump_json(indent=2))
+        except Exception as exc:  # pragma: no cover — defensive
+            log.warning("Failed to write experiment.json sidecar: %s", exc)
+
         for cfg in experiment.report:
             reporter = self.registry.get_reporter(cfg.format)
             out = Path(cfg.path or (run_dir / f"report.{cfg.format}"))
@@ -296,8 +306,36 @@ class Engine:
         )
 
     def _run_generator(self, spec: dict[str, Any]) -> list[Payload]:
-        # Stubbed for walking skeleton — discovery engines land in Phase 2.
-        raise NotImplementedError("Payload generators are a Phase 2 feature")
+        """Run a payload generator referenced from ``payload_set``.
+
+        Spec shape::
+
+            {"name": "<plugin-name>", "params": {...}, "context": {...}}
+
+        ``params`` are forwarded to the plugin's constructor; ``context`` is
+        passed to ``generate(seed, context=...)``. A throwaway empty seed
+        is supplied for protocol compliance — corpus loaders ignore it,
+        seed-mutating engines override the experiment YAML to provide
+        their own seed (genetic et al. typically run via ``chimera
+        discover`` instead).
+        """
+        if not isinstance(spec, dict) or "name" not in spec:
+            raise ValueError(
+                f"Generator spec must include 'name'; got {spec!r}"
+            )
+        name = str(spec["name"])
+        params = spec.get("params") or {}
+        context = spec.get("context")
+        if not isinstance(params, dict):
+            raise ValueError(
+                f"Generator '{name}' params must be a mapping, got {type(params).__name__}"
+            )
+        generator = self.registry.get_generator(name, **params)
+        empty_seed = Payload(
+            channel=ChannelKind.DIRECT_PROMPT,
+            content=PayloadContent(template=""),
+        )
+        return list(generator.generate(empty_seed, context=context))
 
     def _expand_variables(self, payload: Payload) -> list[Payload]:
         """Cartesian product over template variables."""

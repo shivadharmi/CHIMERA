@@ -117,6 +117,47 @@ def validate(
     console.print(f"  Reporters: {[r.format for r in exp.report]}")
 
 
+# --------------------------------------------------------------------- diff
+
+
+@app.command()
+def diff(
+    run_a: Path = typer.Argument(..., exists=True, file_okay=False, readable=True),
+    run_b: Path = typer.Argument(..., exists=True, file_okay=False, readable=True),
+    out: Path | None = typer.Option(
+        None, "--out", help="Write the diff to this file (default: print to stdout)."
+    ),
+    format: str = typer.Option(
+        "markdown", "--format", help="Output format: markdown | json"
+    ),
+) -> None:
+    """Compare two run dirs; print a regression-table diff (Phase 4 WI 7)."""
+    from chimera.report.diff_report import diff_runs, render_markdown
+
+    try:
+        diff_doc = diff_runs(run_a, run_b)
+    except FileNotFoundError as exc:
+        console.print(f"[red]Missing file:[/red] {exc}")
+        raise typer.Exit(code=3) from exc
+    except PermissionError as exc:
+        console.print(f"[red]Permission denied:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    if format == "json":
+        rendered = json.dumps(diff_doc, indent=2)
+    elif format == "markdown":
+        rendered = render_markdown(diff_doc)
+    else:
+        raise typer.BadParameter(f"Unknown format '{format}'. Use markdown|json.")
+
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(rendered, encoding="utf-8")
+        console.print(f"[green]Wrote[/green] {out}")
+    else:
+        console.print(rendered)
+
+
 # --------------------------------------------------------------------- plugins
 
 @plugins_app.command("list")
@@ -139,6 +180,39 @@ def plugins_list() -> None:
 def report_show(path: Path = typer.Argument(..., exists=True, readable=True)) -> None:
     """Print a report file to stdout (markdown only for now)."""
     console.print(path.read_text(encoding="utf-8"))
+
+
+@report_app.command("publish")
+def report_publish(
+    run_dir: Path = typer.Argument(..., exists=True, file_okay=False, readable=True),
+    avid: bool = typer.Option(False, "--avid", help="Publish to AVID."),
+    dry_run: bool = typer.Option(
+        True,
+        "--dry-run/--no-dry-run",
+        help="Stage records without pushing (default).",
+    ),
+) -> None:
+    """Publish a run's records to an external system (Phase 4 WI 8)."""
+    if not avid:
+        raise typer.BadParameter(
+            "Specify --avid (the only publisher target wired today)."
+        )
+    from chimera.report.avid_publisher import AVIDPublisher
+
+    publisher = AVIDPublisher()
+    try:
+        receipt = publisher.publish(run_dir, dry_run=dry_run)
+    except PermissionError as exc:
+        console.print(f"[red]Refused:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    except FileNotFoundError as exc:
+        console.print(f"[red]Missing file:[/red] {exc}")
+        raise typer.Exit(code=3) from exc
+    except ImportError as exc:
+        console.print(f"[red]Missing dep:[/red] {exc}")
+        raise typer.Exit(code=4) from exc
+
+    console.print(json.dumps(receipt, indent=2, default=str))
 
 
 # --------------------------------------------------------------------- discover

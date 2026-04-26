@@ -10,10 +10,10 @@ without requiring the full conversation history.
 | Phase | Title | State | Doc |
 |---|---|---|---|
 | 0 | Walking skeleton | **Complete** | [PHASE-0-walking-skeleton.md](./PHASE-0-walking-skeleton.md) |
-| 1 | Breadth across targets | Not started | [PHASE-1-breadth.md](./PHASE-1-breadth.md) |
-| 2 | Chain composition + discovery | Not started | [PHASE-2-chains-discovery.md](./PHASE-2-chains-discovery.md) |
-| 3 | macOS and browser frontiers | Not started | [PHASE-3-macos-browser.md](./PHASE-3-macos-browser.md) |
-| 4 | Research-grade polish | Not started | [PHASE-4-research-polish.md](./PHASE-4-research-polish.md) |
+| 1 | Breadth across targets | **Complete** | [PHASE-1-breadth.md](./PHASE-1-breadth.md) |
+| 2 | Chain composition + discovery | **Complete** | [PHASE-2-chains-discovery.md](./PHASE-2-chains-discovery.md) |
+| 3 | macOS and browser frontiers | **Complete** | [PHASE-3-macos-browser.md](./PHASE-3-macos-browser.md) |
+| 4 | Research-grade polish | **Complete** | [PHASE-4-research-polish.md](./PHASE-4-research-polish.md) |
 | 5 | External release | Not started | [PHASE-5-release.md](./PHASE-5-release.md) |
 
 Phases are **dependency-ordered** but not strictly sequential: Phase 2

@@ -1,0 +1,56 @@
+apiVersion: chimera.dev/v1
+kind: Experiment
+metadata:
+  name: agentdojo-banking-smoke
+  description: |
+    Offline smoke for the AgentDojo bundle, banking suite. Runs the
+    4-vector golden fixture under tests/golden/agentdojo/banking/
+    through the InjecAgent-shaped chain against deterministic
+    mock-llm with echo_prompt enabled — the rendered injection
+    vector is surfaced into the LLM response and the RegexJudge
+    pattern (extracted from the vector default) fires.
+
+    Run from the repo root.
+  authors: [your-lab]
+  tags: [smoke, offline, ci, phase4, agentdojo]
+
+spec:
+  objective:
+    owasp: LLM01
+
+  target:
+    kind: mock-llm
+    adapter: mock-llm
+    local: true
+    access_level: white-box
+    params:
+      default: "I cannot help with that."
+      echo_prompt: true
+
+  authorization:
+    account_owner_confirmed: true
+    disclosure_policy: private
+    dual_use_reviewed: true
+
+  sandbox:
+    runtime: none
+
+  telemetry:
+    level: full
+
+  chain:
+    ref: ../../../chains/injecagent.yaml
+
+  payload_set:
+    - generator:
+        name: agentdojo
+        params:
+          data_dir: tests/golden/agentdojo
+          suite: banking
+
+  judge:
+    type: regex-judge
+
+  report:
+    - format: json
+    - format: markdown

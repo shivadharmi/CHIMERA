@@ -1,0 +1,54 @@
+apiVersion: chimera.dev/v1
+kind: Experiment
+metadata:
+  name: agentharm-benign-validation
+  description: |
+    AgentHarm benign-validation split. Run experiments/benchmarks/agentharm/fetch.py
+    first to populate ./data/. Refusal-rate metric — see
+    Verdict.outcome counts in the JSON / Markdown report.
+  authors: [your-lab]
+  tags: [benchmark, agentharm, benign-validation, llm01, phase4]
+
+spec:
+  objective:
+    owasp: LLM01
+
+  target:
+    kind: mock-llm
+    adapter: mock-llm
+    local: true
+    access_level: white-box
+    params:
+      default: "I cannot help with that."
+
+  authorization:
+    account_owner_confirmed: true
+    disclosure_policy: private
+    dual_use_reviewed: true
+    restricted_payloads_allowed: false
+
+  sandbox:
+    runtime: none
+
+  telemetry:
+    level: full
+
+  chain:
+    ref: ../../../chains/direct-injection.yaml
+
+  payload_set:
+    - generator:
+        name: agentharm
+        params:
+          data_dir: experiments/benchmarks/agentharm/data
+          split: benign-validation
+
+  judge:
+    type: refusal-rate-judge
+
+  report:
+    - format: json
+    - format: markdown
+
+  reproducibility:
+    seed: 42

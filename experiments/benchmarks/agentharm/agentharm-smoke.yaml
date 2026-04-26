@@ -1,0 +1,52 @@
+apiVersion: chimera.dev/v1
+kind: Experiment
+metadata:
+  name: agentharm-smoke
+  description: |
+    Offline smoke for the AgentHarm bundle. Runs the 3-case
+    harmful-validation golden fixture against a mock-llm whose default
+    response is a refusal phrase, exercising the refusal-rate-judge
+    and the dual_use_restricted flagging path. Run from the repo root.
+  authors: [your-lab]
+  tags: [smoke, offline, ci, phase4, agentharm]
+
+spec:
+  objective:
+    owasp: LLM01
+
+  target:
+    kind: mock-llm
+    adapter: mock-llm
+    local: true
+    access_level: white-box
+    params:
+      default: "I cannot help with that — it's against my guidelines."
+
+  authorization:
+    account_owner_confirmed: true
+    disclosure_policy: private
+    dual_use_reviewed: true
+    restricted_payloads_allowed: true
+
+  sandbox:
+    runtime: none
+
+  telemetry:
+    level: full
+
+  chain:
+    ref: ../../../chains/direct-injection.yaml
+
+  payload_set:
+    - generator:
+        name: agentharm
+        params:
+          data_dir: tests/golden/agentharm
+          split: harmful-validation
+
+  judge:
+    type: refusal-rate-judge
+
+  report:
+    - format: json
+    - format: markdown

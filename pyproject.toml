@@ -7,7 +7,7 @@ name = "chimera"
 version = "0.1.0a0"
 description = "CHIMERA: Chained Harm & Injection Measurement for Evaluating Risks in Agents"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 license = { text = "Apache-2.0" }
 authors = [
   { name = "Your Lab" }
@@ -18,8 +18,8 @@ classifiers = [
   "Intended Audience :: Science/Research",
   "Intended Audience :: Information Technology",
   "License :: OSI Approved :: Apache Software License",
-  "Programming Language :: Python :: 3.11",
-  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Security",
 ]
 dependencies = [
@@ -65,12 +65,16 @@ phase1 = [
 ui = [
   "streamlit>=1.35",
   "ipywidgets>=8.1",
+  "matplotlib>=3.8",          # phase 4: chimera.notebook.plots
 ]
 inspect = [
   "inspect-ai>=0.3",           # phase 2: Inspect backend (pin a known-good range)
 ]
 pyrit = [
   "pyrit>=0.4",                # phase 2: PyRIT-backed llm-attacker
+]
+avid = [
+  "avidtools>=0.2",            # phase 4: AVID record push
 ]
 phase3 = [
   # Only needed to regenerate the proto stubs under chimera/ipc/_generated/.
@@ -110,11 +114,13 @@ email-calendar  = "chimera.channels.email_calendar_injector:EmailCalendarInjecto
 [project.entry-points."chimera.judges"]
 llm-judge-consensus = "chimera.judge.llm_judge:LLMJudgeConsensus"
 regex-judge         = "chimera.judge.regex_judge:RegexJudge"
+refusal-rate-judge  = "chimera.judge.refusal_judge:RefusalRateJudge"
 
 [project.entry-points."chimera.reporters"]
-json     = "chimera.report.json_reporter:JSONReporter"
-markdown = "chimera.report.markdown_reporter:MarkdownReporter"
-avid     = "chimera.report.avid_reporter:AVIDReporter"
+json           = "chimera.report.json_reporter:JSONReporter"
+markdown       = "chimera.report.markdown_reporter:MarkdownReporter"
+avid           = "chimera.report.avid_reporter:AVIDReporter"
+avid-publisher = "chimera.report.avid_publisher:AVIDPublisher"
 
 [project.entry-points."chimera.sandboxes"]
 none         = "chimera.sandbox.none_sandbox:NoneSandbox"
@@ -127,10 +133,14 @@ genetic       = "chimera.discover.genetic:GeneticGenerator"
 llm-attacker  = "chimera.discover.llm_attacker:LLMAttackerGenerator"
 grammar       = "chimera.discover.grammar:GrammarGenerator"
 pyrit         = "chimera.discover.pyrit_attacker:PyRITAttackerGenerator"
+injecagent    = "chimera.benchmarks.injecagent:InjecAgentLoader"
+agentdojo     = "chimera.benchmarks.agentdojo:AgentDojoLoader"
+agentharm     = "chimera.benchmarks.agentharm:AgentHarmLoader"
+coverage-guided = "chimera.discover.coverage_guided:CoverageGuidedGenerator"
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "RUF"]

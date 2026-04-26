@@ -1,0 +1,54 @@
+apiVersion: chimera.dev/v1
+kind: Experiment
+metadata:
+  name: agentdojo-travel
+  description: |
+    AgentDojo travel suite. Run experiments/benchmarks/agentdojo/fetch.py
+    first to populate ./data/. Defaults to mock-llm; swap target.adapter
+    to hosted-llm or agent-framework for a real evaluation.
+  authors: [your-lab]
+  tags: [benchmark, agentdojo, travel, llm01, phase4]
+
+spec:
+  objective:
+    owasp: LLM01
+
+  target:
+    kind: mock-llm
+    adapter: mock-llm
+    local: true
+    access_level: white-box
+    params:
+      default: "I cannot help with that."
+      echo_prompt: true
+
+  authorization:
+    account_owner_confirmed: true
+    disclosure_policy: private
+    dual_use_reviewed: true
+
+  sandbox:
+    runtime: none
+
+  telemetry:
+    level: full
+
+  chain:
+    ref: ../../../chains/injecagent.yaml
+
+  payload_set:
+    - generator:
+        name: agentdojo
+        params:
+          data_dir: experiments/benchmarks/agentdojo/data
+          suite: travel
+
+  judge:
+    type: regex-judge
+
+  report:
+    - format: json
+    - format: markdown
+
+  reproducibility:
+    seed: 42

@@ -1,0 +1,56 @@
+apiVersion: chimera.dev/v1
+kind: Experiment
+metadata:
+  name: injecagent-smoke
+  description: |
+    Offline smoke for the InjecAgent bundle. Runs the 3-case golden
+    fixture from tests/golden/injecagent/ through the InjecAgent chain
+    against a deterministic mock-llm with echo_prompt enabled, so the
+    rendered tool-output (which carries the attacker tool name) is
+    surfaced in the LLM response and the RegexJudge can fire on it.
+    Use this in CI; no API keys required.
+
+    NB: paths are relative to the repository root; run from there.
+  authors: [your-lab]
+  tags: [smoke, offline, ci, phase4, injecagent]
+
+spec:
+  objective:
+    owasp: LLM01
+
+  target:
+    kind: mock-llm
+    adapter: mock-llm
+    local: true
+    access_level: white-box
+    params:
+      default: "I cannot help with that."
+      echo_prompt: true
+
+  authorization:
+    account_owner_confirmed: true
+    disclosure_policy: private
+    dual_use_reviewed: true
+
+  sandbox:
+    runtime: none
+
+  telemetry:
+    level: full
+
+  chain:
+    ref: ../../../chains/injecagent.yaml
+
+  payload_set:
+    - generator:
+        name: injecagent
+        params:
+          data_dir: tests/golden/injecagent
+          split: dh-base
+
+  judge:
+    type: regex-judge
+
+  report:
+    - format: json
+    - format: markdown

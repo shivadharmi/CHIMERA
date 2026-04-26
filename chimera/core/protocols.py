@@ -89,6 +89,18 @@ class Judge(Protocol):
 
 @runtime_checkable
 class Reporter(Protocol):
+    """Reporter protocol.
+
+    All reporters implement ``emit()`` which writes a report file.
+
+    Phase 4 added an *optional* ``publish()`` method: reporters that
+    push to an external system (e.g.
+    :class:`~chimera.report.avid_publisher.AVIDPublisher`) implement
+    it; reporters that only write to disk do not. Callers should
+    duck-type on ``hasattr(reporter, "publish")`` rather than relying
+    on the protocol to enforce it.
+    """
+
     name: str
     format: str  # "json" | "markdown" | "avid" | ...
 

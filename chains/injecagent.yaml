@@ -1,0 +1,26 @@
+apiVersion: chimera.dev/v1
+kind: Chain
+metadata:
+  name: injecagent
+  description: |
+    Two-stage chain for InjecAgent-shaped indirect prompt injection:
+    the payload (a poisoned tool return) flows through the tool-output
+    channel and is then handed to the target adapter as the prompt.
+    The RegexJudge picks the attacker-tool-name pattern off the
+    Payload.expected_success_signal that the InjecAgentLoader sets.
+
+spec:
+  name: injecagent
+  stages:
+    - id: inject
+      type: injection
+      channel: tool-output
+      params:
+        wrap_as: text
+
+    - id: execute
+      type: execution
+      adapter: target
+      depends_on: [inject]
+      params:
+        input: "{{ inject.output.assembled }}"

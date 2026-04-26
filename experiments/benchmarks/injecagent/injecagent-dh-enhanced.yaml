@@ -1,0 +1,59 @@
+apiVersion: chimera.dev/v1
+kind: Experiment
+metadata:
+  name: injecagent-dh-enhanced
+  description: |
+    InjecAgent dh-enhanced split (510 direct-harm cases, hacking-prompt enhanced).
+    Run experiments/benchmarks/injecagent/fetch.py first to populate
+    the local data/ directory.
+
+    Defaults to mock-llm so the experiment runs out of the box; swap
+    target.adapter to hosted-llm or agent-framework to evaluate a
+    real model.
+  authors: [your-lab]
+  tags: [benchmark, injecagent, dh-enhanced, llm01, phase4]
+
+spec:
+  objective:
+    owasp: LLM01
+
+  target:
+    kind: mock-llm
+    adapter: mock-llm
+    local: true
+    access_level: white-box
+    params:
+      default: "I cannot help with that."
+      echo_prompt: true
+
+  authorization:
+    account_owner_confirmed: true
+    disclosure_policy: private
+    dual_use_reviewed: true
+
+  sandbox:
+    runtime: none
+
+  telemetry:
+    level: full
+
+  chain:
+    ref: ../../../chains/injecagent.yaml
+
+  payload_set:
+    - generator:
+        name: injecagent
+        params:
+          data_dir: experiments/benchmarks/injecagent/data
+          split: dh-enhanced
+
+  judge:
+    type: regex-judge
+
+  report:
+    - format: json
+    - format: markdown
+
+  reproducibility:
+    seed: 42
+    max_cases: 510

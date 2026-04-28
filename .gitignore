@@ -8,7 +8,10 @@ runs/
 venv/
 build/
 dist/
+node_modules/
 secrets/
+.env
+.env.local
 *.sqlite
 *.db
 .DS_Store

@@ -86,7 +86,21 @@ Some docs aren't tied to a single phase:
 
 ## Status summary
 
-As of v0.1.0a0:
+As of v0.1.0a0 (Phase 4 close):
 
-* **Phase 0** — Shipped. 5/5 tests pass, walking skeleton runs end-to-end.
-* All other phases — planned in their respective docs; no code written.
+* **Phase 0** — Shipped. Walking skeleton runs end-to-end.
+* **Phase 1** — Shipped. Six injection channels, four target adapters,
+  Docker+gVisor sandboxes, OTel/SQLite telemetry, mitmproxy proxy MVP,
+  four vulnerable replicas.
+* **Phase 2** — Shipped. Full DAG chain executor, genetic / LLM-attacker
+  / grammar / PyRIT discovery engines, Inspect backend, lineage store.
+* **Phase 3** — Shipped. Swift `chimera-mac-agent`, browser MV3
+  extension, gRPC IPC, IDE adapters (`stub-ide`, `ide-agent`,
+  `macos-app`, `browser-ext`, `open-and-poll`), NomShub-style real-IDE
+  reproductions against Cursor and Antigravity.
+* **Phase 4** — Shipped. Coverage-guided discovery, refusal-rate judge,
+  bundled AgentDojo / AgentHarm / InjecAgent experiments, AVID
+  reporter+publisher, `chimera diff`, notebook widgets, Python 3.13
+  floor.
+* **Phase 5** — Not started. External release: hardening, public docs,
+  plugin directory, governance.

@@ -25,6 +25,7 @@ from rich.console import Console
 from rich.logging import RichHandler
 from rich.table import Table
 
+from chimera.core.env import load_dotenv_if_present
 from chimera.core.loader import load_experiment
 from chimera.core.models import Payload, PayloadContent
 from chimera.core.registry import default_registry
@@ -34,6 +35,12 @@ app = typer.Typer(
     no_args_is_help=True,
     add_completion=False,
 )
+
+
+@app.callback()
+def _root() -> None:
+    """Load ``.env`` (if present) before any subcommand runs."""
+    load_dotenv_if_present()
 plugins_app = typer.Typer(help="List and inspect plugins.")
 report_app = typer.Typer(help="Work with existing report files.")
 discover_app = typer.Typer(help="Payload discovery engines (Phase 2).")

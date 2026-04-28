@@ -38,6 +38,7 @@ dependencies = [
   "grpcio>=1.60",              # phase 3: mac-agent + browser-ext IPC
   "protobuf>=4.25",            # phase 3: generated message types
   "websockets>=12",            # phase 3: browser-ext relay transport
+  "python-dotenv>=1.0",        # CLI: optional .env loader for API keys
 ]
 
 [project.optional-dependencies]

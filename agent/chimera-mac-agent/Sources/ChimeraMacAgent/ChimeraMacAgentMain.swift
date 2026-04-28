@@ -21,6 +21,7 @@ struct CLIOptions {
     var host: String = "127.0.0.1"
     var port: Int = 50555
     var token: String?
+    var handshakeFile: String?
 }
 
 func parseArgs(_ argv: [String]) -> CLIOptions {
@@ -42,12 +43,21 @@ func parseArgs(_ argv: [String]) -> CLIOptions {
             if i < argv.count, let v = ProcessInfo.processInfo.environment[argv[i]] {
                 opts.token = v
             }
+        case "--handshake-file":
+            // When the agent is launched via `/usr/bin/open -a Foo.app`
+            // (proper LaunchServices entry for TCC attribution), stdout
+            // is detached from the caller. The caller passes a
+            // --handshake-file path; the agent writes the listening
+            // JSON line there in addition to stdout.
+            i += 1
+            if i < argv.count { opts.handshakeFile = argv[i] }
         case "--help", "-h":
             print("""
             chimera-mac-agent — macOS native agent for CHIMERA
 
             Usage: chimera-mac-agent [--host 127.0.0.1] [--port 50555]
                                      [--token <value> | --token-env <NAME>]
+                                     [--handshake-file <path>]
 
             If neither --token nor --token-env is given, falls back to
             the CHIMERA_MAC_AGENT_TOKEN environment variable. The agent
@@ -55,6 +65,9 @@ func parseArgs(_ argv: [String]) -> CLIOptions {
 
             Port 0 asks the OS to pick a free port; the bound address is
             printed on stdout as a JSON line so the caller can pipe-read it.
+            If --handshake-file is set, the same JSON line is also written
+            to that path (used when launched via `open -a Foo.app` where
+            stdout is detached).
             """)
             exit(0)
         default:
@@ -143,8 +156,32 @@ struct ChimeraMacAgentMain {
             // immediately.
             let addr = try await server.listeningAddress
             let rendered = render(listeningAddress: addr, fallback: "\(opts.host):\(opts.port)")
-            print(#"{"listening":"\#(rendered)"}"#)
+            let pid = getpid()
+            let handshake = #"{"listening":"\#(rendered)","pid":\#(pid)}"#
+
+            // Always print to stdout so the legacy subprocess.Popen
+            // handshake path keeps working in tests / CI.
+            print(handshake)
             fflush(stdout)
+
+            // Also write to the handshake file if requested; the
+            // open(-a)-based launch path needs this because LaunchServices
+            // detaches stdout from the calling process.
+            if let path = opts.handshakeFile {
+                let url = URL(fileURLWithPath: path)
+                let tmp = url.appendingPathExtension("tmp")
+                if let data = (handshake + "\n").data(using: .utf8) {
+                    try? data.write(to: tmp, options: .atomic)
+                    // Atomic-rename so a polling reader never sees a
+                    // partial file; FileManager.replaceItem handles the
+                    // case where `url` doesn't yet exist.
+                    if FileManager.default.fileExists(atPath: url.path) {
+                        _ = try? FileManager.default.replaceItemAt(url, withItemAt: tmp)
+                    } else {
+                        try? FileManager.default.moveItem(at: tmp, to: url)
+                    }
+                }
+            }
 
             await SignalTrap.shared.wait()
         }

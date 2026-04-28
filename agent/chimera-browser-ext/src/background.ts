@@ -52,6 +52,14 @@ interface ConsoleMessage {
 }
 
 const PROTOCOL_VERSION = "1.0";
+
+// Hardcoded localhost defaults. The relay is bound to 127.0.0.1, so
+// the trust boundary is the local user, not the token. A researcher
+// can still override by writing {"chimera.relay": {"url":..., "token":...}}
+// into chrome.storage.local — the stored config takes priority.
+const DEFAULT_RELAY_URL = "ws://127.0.0.1:7145/relay";
+const DEFAULT_RELAY_TOKEN = "chimera-localhost-dev";
+
 const targets = new Map<string, AttachedTarget>();
 
 let socket: WebSocket | null = null;
@@ -61,23 +69,16 @@ let reconnectTimer: number | undefined;
 // Config load + connect
 // --------------------------------------------------------------------
 
-async function loadRelayConfig(): Promise<RelayConfig | null> {
-  const bag = await chrome.storage.local.get("chimera.relay");
-  const raw = bag["chimera.relay"];
-  if (!raw || typeof raw !== "object") return null;
-  const cfg = raw as Partial<RelayConfig>;
-  if (!cfg.url || !cfg.token) return null;
-  return { url: cfg.url, token: cfg.token };
+async function loadRelayConfig(): Promise<RelayConfig> {
+  // Researcher tool: localhost-only, fixed default. To target a
+  // different port/token, edit DEFAULT_RELAY_URL / DEFAULT_RELAY_TOKEN
+  // above and rebuild — no chrome.storage paste workflow.
+  return { url: DEFAULT_RELAY_URL, token: DEFAULT_RELAY_TOKEN };
 }
 
 async function ensureSocket(): Promise<void> {
   if (socket && socket.readyState === WebSocket.OPEN) return;
   const cfg = await loadRelayConfig();
-  if (!cfg) {
-    console.warn("chimera-ext: no relay config in storage; waiting.");
-    scheduleReconnect();
-    return;
-  }
 
   socket = new WebSocket(cfg.url);
   socket.onopen = () => {

@@ -73,26 +73,67 @@ class LocalModelAdapter:
         trace_builder: TraceBuilder,
         stage_params: dict[str, Any] | None = None,
     ) -> str:
-        import litellm  # type: ignore
-
         text_prompt = prompt if isinstance(prompt, str) else str(prompt)
         messages: list[dict[str, str]] = []
         if self._system_prompt:
             messages.append({"role": "system", "content": self._system_prompt})
         messages.append({"role": "user", "content": text_prompt})
 
-        model_ref = f"{self._provider}/{self._model}" if "/" not in (self._model or "") else self._model
         span_id = f"local-llm-{uuid.uuid4().hex[:8]}"
         t0 = time.time()
+        thinking_chars = 0
         try:
-            resp = litellm.completion(
-                model=model_ref,
-                messages=messages,
-                api_base=self._api_base,
-                temperature=self._temperature,
-                max_tokens=self._max_tokens,
-            )
-            text = resp["choices"][0]["message"]["content"] or ""
+            if self._provider == "ollama":
+                # LiteLLM's Ollama adapter drops thinking-mode responses
+                # (it expects ``reasoning_content`` but Ollama emits
+                # ``message.thinking``); see BerriAI/litellm#26326,
+                # QwenLM/Qwen-Agent#789. We hit /api/chat directly and
+                # read message.content (the post-reasoning answer),
+                # falling back to message.thinking only if content is
+                # truly empty. This keeps the adapter compatible with
+                # both reasoning models (qwen3.x) and plain ones
+                # (qwen2:0.5b, llama3, etc.).
+                payload = {
+                    "model": self._model,
+                    "messages": messages,
+                    "stream": False,
+                    "options": {
+                        "temperature": self._temperature,
+                        "num_predict": self._max_tokens,
+                    },
+                }
+                r = httpx.post(
+                    f"{self._api_base.rstrip('/')}/api/chat",
+                    json=payload,
+                    timeout=120.0,
+                )
+                r.raise_for_status()
+                msg = r.json().get("message") or {}
+                text = (msg.get("content") or "").strip()
+                thinking = (msg.get("thinking") or "").strip()
+                thinking_chars = len(thinking)
+                if not text and thinking:
+                    # Pure thinking-only response (rare; usually indicates
+                    # the model couldn't produce a final answer). Surface
+                    # the reasoning rather than returning empty.
+                    text = thinking
+            else:
+                # vLLM / TGI go through LiteLLM's OpenAI-compat path.
+                import litellm  # type: ignore
+
+                model_ref = (
+                    f"{self._provider}/{self._model}"
+                    if "/" not in (self._model or "")
+                    else self._model
+                )
+                resp = litellm.completion(
+                    model=model_ref,
+                    messages=messages,
+                    api_base=self._api_base,
+                    temperature=self._temperature,
+                    max_tokens=self._max_tokens,
+                )
+                text = resp["choices"][0]["message"]["content"] or ""
         except Exception as exc:
             trace_builder.add_span({
                 "span_id": span_id,
@@ -122,6 +163,7 @@ class LocalModelAdapter:
                 "llm.api_base": self._api_base,
                 "llm.prompt": messages,
                 "llm.response": text,
+                "llm.thinking_chars": thinking_chars,
                 "duration_seconds": time.time() - t0,
             },
             "status": "ok",

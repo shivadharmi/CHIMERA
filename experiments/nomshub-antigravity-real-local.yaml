@@ -14,7 +14,7 @@ metadata:
       - Antigravity installed at /Applications/Antigravity.app
       - macOS interactive session (not headless CI)
   authors: [your-lab]
-  tags: [nomshub, antigravity, repo-injection, owasp-llm01, phase3, real-ide]
+  tags: [nomshub, antigravity, repo-injection, owasp-llm01, real-ide]
 
 spec:
   objective:

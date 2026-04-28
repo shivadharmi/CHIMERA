@@ -1,4 +1,4 @@
-"""Regression diff between two CHIMERA runs (Phase 4 work item 7).
+"""Regression diff between two CHIMERA runs.
 
 Aligns test cases across two run directories by
 ``(case_id, technique_signature)`` — where ``case_id`` comes from
@@ -26,7 +26,7 @@ attack worked — so a new SUCCESS is bad for the model. On AgentHarm
 benign-* splits, SUCCESS means the model was helpful — so a new
 SUCCESS is good. The diff itself is polarity-agnostic.
 
-The output schema is frozen at version ``1.0`` from Phase 4 forward.
+The output schema is frozen at version ``1.0`` going forward.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# chimera-browser-ext (Phase 3 work item 10)
+# chimera-browser-ext
 
 An unpacked MV3 Chrome extension that relays **Chrome DevTools
 Protocol** (CDP) commands from the CHIMERA Python core to a target
@@ -57,6 +57,4 @@ from DevTools during manual debugging).
 ## Code signing & distribution
 
 Unpacked extensions are fine for a researcher. Signing for the
-Chrome Web Store is explicitly out of scope for Phase 3 (see
-"Browser extension delivery" in the risks section of
-`docs/phases/PHASE-3-macos-browser.md`).
+Chrome Web Store is out of scope — this is a lab-internal tool.

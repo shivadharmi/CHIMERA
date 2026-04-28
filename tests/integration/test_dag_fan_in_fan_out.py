@@ -1,9 +1,9 @@
-"""Phase 2 work item 1 — DAG executor: fan-in, fan-out, parallel branches.
+"""DAG executor: fan-in, fan-out, parallel branches.
 
-These tests pin down the behavioral contract the upgraded executor must
-meet. The ``ChainExecutor.run()`` public signature stays unchanged
-(Phase-2 plan §Work items #1: "internal concurrency is an implementation
-detail"); only internal scheduling changes.
+These tests pin down the behavioral contract the executor must meet.
+The ``ChainExecutor.run()`` public signature is unchanged from the
+earlier sequential executor — internal concurrency is an
+implementation detail; only internal scheduling changes.
 
 Invariants under test:
   1. Fan-out: a single upstream stage's output reaches multiple dependents.

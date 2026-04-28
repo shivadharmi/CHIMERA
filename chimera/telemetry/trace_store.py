@@ -4,10 +4,10 @@ Persists a `chimera.core.models.Trace` object by JSON-serializing each
 span / network_event / ui_event via Pydantic v2 and storing the JSON in
 a plain TEXT column. Schema is versioned via SQLite's PRAGMA user_version.
 
-Schema v1 is the first version that ships (Phase 1). Any later change
-requires a user_version bump and a migration routine registered in this
-module. TraceStore refuses to operate on a database whose user_version
-does not match SCHEMA_VERSION.
+Schema v1 is the first version that ships. Any later change requires a
+user_version bump and a migration routine registered in this module.
+TraceStore refuses to operate on a database whose user_version does not
+match SCHEMA_VERSION.
 """
 
 from __future__ import annotations

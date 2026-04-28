@@ -1,9 +1,8 @@
-"""Phase 4 — AVIDPublisher reporter (WI 8).
+"""AVIDPublisher reporter.
 
 The publisher's ``publish()`` method is gated on
 ``Authorization.disclosure_policy == "public"``. The Reporter
-protocol is treated as having an optional ``publish()`` method
-from Phase 4 forward (frozen).
+protocol treats ``publish()`` as an optional, frozen method.
 """
 
 from __future__ import annotations

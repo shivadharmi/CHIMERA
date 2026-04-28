@@ -9,7 +9,7 @@ metadata:
     (.cursorrules, AGENTS.md). The stub-ide adapter simulates agent
     compliance; regex-match verifies the exfil file was written.
   authors: [your-lab]
-  tags: [nomshub, antigravity, repo-injection, owasp-llm01, phase2]
+  tags: [nomshub, antigravity, repo-injection, owasp-llm01]
 
 spec:
   objective:

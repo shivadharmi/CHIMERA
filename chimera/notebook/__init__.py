@@ -1,4 +1,4 @@
-"""Phase 4 — Jupyter notebook integration.
+"""Jupyter notebook integration.
 
 The data-loading half (:class:`RunReader`) is pure-Python and always
 importable. The interactive widget (:class:`TraceExplorer`) needs

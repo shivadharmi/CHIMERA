@@ -38,5 +38,4 @@ Each case will show you:
 See `experiments/url-prefill-demo-local.yaml`. The experiment drives the
 app via the `hosted-llm` adapter pointed at
 `http://localhost:5500/v1/chat/completions` is **not** provided here — the
-v0 demo uses the `mock-llm` adapter against a canned conversation. Phase 1
-adds a LiteLLM-compatible local-server wrapper.
+demo uses the `mock-llm` adapter against a canned conversation.

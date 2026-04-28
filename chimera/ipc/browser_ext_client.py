@@ -1,4 +1,4 @@
-"""WebSocket relay + client for ``chimera-browser-ext`` (Phase 3 WI10/11).
+"""WebSocket relay + client for ``chimera-browser-ext``.
 
 The MV3 service worker connects *to us*: it opens a WebSocket to
 ``ws://127.0.0.1:<port>/relay`` with the bearer token in the first

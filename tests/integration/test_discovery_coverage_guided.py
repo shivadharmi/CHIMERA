@@ -1,8 +1,8 @@
-"""Phase 4 — Coverage-guided generator (WI 3).
+"""Coverage-guided generator contract.
 
 Locks in the contract for ``CoverageGuidedGenerator``:
 
-* Implements the frozen ``PayloadGenerator`` protocol from Phase 2.
+* Implements the frozen ``PayloadGenerator`` protocol.
 * Takes a ``CoverageMetric`` plus an executor callable
   (``Callable[[Payload], Trace]``).
 * Mutates the seed by sampling new values for its

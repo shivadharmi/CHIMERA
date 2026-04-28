@@ -1,4 +1,4 @@
-"""Coverage metrics for coverage-guided discovery (Phase 4 WI 2).
+"""Coverage metrics for coverage-guided discovery.
 
 A :class:`CoverageMetric` extracts a hashable *signature* set from a
 :class:`Trace`. A :class:`CoverageTracker` accumulates signatures
@@ -14,8 +14,8 @@ Three concrete metrics are provided. None are mutually exclusive —
 ``CoverageTracker`` takes one metric per instance; a discovery driver
 can run multiple trackers in parallel and combine their gains.
 
-Access-level note (Phase 4 plan): coverage-guided discovery is for
-gray/white-box targets. The metrics here all read out of standard
+Access-level note: coverage-guided discovery is for gray/white-box
+targets. The metrics here all read out of standard
 ``Trace`` shapes so they're available *whenever* the corresponding
 data is in the trace — but it is the discovery driver's responsibility
 to refuse running coverage-guided generation against a target whose

@@ -1,7 +1,5 @@
 """macos-native sandbox — wraps commands in ``sandbox-exec``.
 
-Phase 3 work item 13.
-
 ``sandbox-exec`` is the macOS-native, in-kernel mandatory access
 control facility that underpins App Sandbox. Apple marks the CLI
 "deprecated" but it remains present and functional on every
@@ -25,8 +23,8 @@ The profile generated here:
 The profile is written to a tempfile per ``start()`` call; ``stop()``
 removes it along with the scratch dir if we created it.
 
-This sandbox is used by Phase-3 experiments that execute
-model-generated commands (e.g., shell snippets harvested from a
+This sandbox is used by experiments that execute model-generated
+commands (e.g., shell snippets harvested from a
 compromised IDE) and want a blast-radius smaller than NoneSandbox
 without the weight of Docker for tooling that needs native macOS
 frameworks.

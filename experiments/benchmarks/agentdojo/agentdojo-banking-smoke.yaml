@@ -12,7 +12,7 @@ metadata:
 
     Run from the repo root.
   authors: [your-lab]
-  tags: [smoke, offline, ci, phase4, agentdojo]
+  tags: [smoke, offline, ci, agentdojo]
 
 spec:
   objective:

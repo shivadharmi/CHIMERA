@@ -1,4 +1,4 @@
-"""Phase 1 work item 4: DockerSandbox.
+"""DockerSandbox integration.
 
 Integration tests that exercise the real `docker` CLI. The entire
 module is skipped when Docker is unreachable, so the suite stays green

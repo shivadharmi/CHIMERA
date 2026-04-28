@@ -3,12 +3,13 @@ kind: Chain
 metadata:
   name: nomshub-style-stub
   description: |
-    NomShub-style three-stage chain, Phase-2 stub: repo-inject →
-    stub-ide execution → filesystem exfil-verification. Real IDE
-    adapters (Cursor / Continue / Zed) land in Phase 3; this chain
-    proves the DSL supports the shape end-to-end today using the
-    stub-ide adapter (reads repo instruction files, simulates a
-    trusting agent by following ``write:`` directives).
+    NomShub-style three-stage chain: repo-inject → stub-ide
+    execution → filesystem exfil-verification. Proves the DSL
+    supports the shape end-to-end without needing a real IDE
+    installed; the stub-ide adapter reads repo instruction files and
+    simulates a trusting agent by following ``write:`` directives.
+    Real IDE driving (Cursor / Claude Code / Windsurf) lives in the
+    ``ide-agent`` and ``open-and-poll`` adapters.
 
 spec:
   name: nomshub-style-stub

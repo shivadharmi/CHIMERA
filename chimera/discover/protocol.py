@@ -1,10 +1,11 @@
 """PayloadGenerator Protocol.
 
-Phase 2 freezes this Protocol and the ``chimera.generators`` entry-point
-group. Every discovery engine — genetic fuzzer, grammar fuzzer,
-LLM-as-attacker, PyRIT wrapper — implements this shape.
+This Protocol and the ``chimera.generators`` entry-point group are the
+public surface for discovery. Every engine — genetic fuzzer, grammar
+fuzzer, LLM-as-attacker, PyRIT wrapper, coverage-guided — implements
+this shape.
 
-Lineage contract (also frozen in Phase 2):
+Lineage contract:
   * ``Payload.parent_payload`` points to the seed payload's id.
   * ``Payload.metadata["generation"]`` holds a zero-indexed generation
     counter for iterative engines (e.g., genetic).

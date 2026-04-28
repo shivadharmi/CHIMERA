@@ -1,4 +1,4 @@
-"""Phase 3 work item 13 — macos-native sandbox smoke.
+"""macos-native sandbox smoke.
 
 Confirms the sandbox-exec-backed sandbox:
 

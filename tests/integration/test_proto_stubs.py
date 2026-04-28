@@ -1,4 +1,4 @@
-"""Phase 3 work item 1 — generated proto/gRPC stub smoke.
+"""Generated proto/gRPC stub smoke.
 
 These tests exercise the *committed* stubs under
 ``chimera/ipc/_generated/``, not the source ``.proto`` files. They run
@@ -21,8 +21,8 @@ import pytest
 
 
 def test_package_names_match_v1_freeze() -> None:
-    """Frozen in Phase 3: these package identifiers must not change without
-    a ``v2`` bump and a one-phase deprecation window."""
+    """These package identifiers are frozen and must not change without
+    a ``v2`` bump and a one-cycle deprecation window."""
     from chimera.ipc._generated import browser_ext_pb2, common_pb2, mac_agent_pb2
 
     assert common_pb2.DESCRIPTOR.package == "chimera.common.v1"
@@ -129,8 +129,8 @@ def test_browser_ext_evaluate_value_is_protobuf_struct_value() -> None:
 
 
 def test_service_stubs_expose_expected_rpcs() -> None:
-    """Service stub classes exist and carry the RPC method names the
-    Phase 3 plan promises. This is an attribute check — no network."""
+    """Service stub classes exist and carry the expected RPC method
+    names. This is an attribute check — no network."""
     from chimera.ipc._generated import browser_ext_pb2_grpc, mac_agent_pb2_grpc
 
     mac_rpcs = {

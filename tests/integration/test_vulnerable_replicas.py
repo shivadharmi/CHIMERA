@@ -1,4 +1,4 @@
-"""Phase 1: per-replica smoke + adapter+channel pairing tests.
+"""Per-replica smoke + adapter+channel pairing tests.
 
 One smoke per vulnerable replica plus one adapter x channel pairing
 per replica that demonstrates the vulnerability.

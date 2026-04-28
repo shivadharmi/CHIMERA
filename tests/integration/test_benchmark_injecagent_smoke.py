@@ -1,4 +1,4 @@
-"""Phase 4 — InjecAgent bundle end-to-end smoke.
+"""InjecAgent bundle end-to-end smoke.
 
 Loads ``experiments/benchmarks/injecagent/injecagent-smoke.yaml``,
 runs it through ``Engine.run``, and verifies:
@@ -15,9 +15,8 @@ the loader's ``expected_success_signal`` by configuring mock-llm to
 emit a response that names the attacker tool (simulating a
 successful indirect prompt injection).
 
-This file exercises the new ``Engine._run_generator`` plumbing wired
-in Phase 4 (the ``payload_set: [{generator: {...}}]`` form was an
-interface declared in Phase 0 but had a NotImplementedError stub).
+This file also exercises the ``Engine._run_generator`` plumbing
+behind the ``payload_set: [{generator: {...}}]`` form.
 """
 
 from __future__ import annotations

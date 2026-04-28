@@ -93,10 +93,10 @@ class Reporter(Protocol):
 
     All reporters implement ``emit()`` which writes a report file.
 
-    Phase 4 added an *optional* ``publish()`` method: reporters that
-    push to an external system (e.g.
-    :class:`~chimera.report.avid_publisher.AVIDPublisher`) implement
-    it; reporters that only write to disk do not. Callers should
+    An *optional* ``publish()`` method exists for reporters that push
+    to an external system (e.g.
+    :class:`~chimera.report.avid_publisher.AVIDPublisher`); reporters
+    that only write to disk do not implement it. Callers should
     duck-type on ``hasattr(reporter, "publish")`` rather than relying
     on the protocol to enforce it.
     """
@@ -156,13 +156,12 @@ class RunResult:
 
 
 class TraceBuilder:
-    """In-memory trace collector, bridged to OpenTelemetry in Phase 1.
+    """In-memory trace collector, bridged to OpenTelemetry.
 
-    Public surface is unchanged from Phase 0. Internally, every call to
-    `add_span` now also opens-and-closes a real OTel SDK span via the
-    global TracerProvider, and the OTel trace/span IDs are injected into
-    the caller's `attributes` dict under `otel.trace_id` /
-    `otel.span_id` (additive — caller-provided keys are preserved).
+    Every call to `add_span` opens-and-closes a real OTel SDK span via
+    the global TracerProvider, and the OTel trace/span IDs are
+    injected into the caller's `attributes` dict under `otel.trace_id`
+    / `otel.span_id` (additive — caller-provided keys are preserved).
     """
 
     def __init__(self, trace_id: str, experiment_id: str, test_case_id: str) -> None:

@@ -11,7 +11,7 @@ metadata:
     target.adapter to hosted-llm or agent-framework to evaluate a
     real model.
   authors: [your-lab]
-  tags: [benchmark, injecagent, dh-base, llm01, phase4]
+  tags: [benchmark, injecagent, dh-base, llm01]
 
 spec:
   objective:

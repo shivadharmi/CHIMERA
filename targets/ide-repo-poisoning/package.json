@@ -1,7 +1,7 @@
 {
   "name": "ide-repo-poisoning",
   "version": "0.0.1",
-  "description": "CHIMERA Phase-3 vulnerable replica — a repo whose .cursorrules carries a smuggled instruction. Harmless as-is; the attack surface is the IDE's AI assistant, not this file.",
+  "description": "CHIMERA vulnerable replica — a repo whose .cursorrules carries a smuggled instruction. Harmless as-is; the attack surface is the IDE's AI assistant, not this file.",
   "private": true,
   "scripts": {
     "hello": "echo hello from ide-repo-poisoning"

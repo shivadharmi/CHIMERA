@@ -1,4 +1,4 @@
-"""Phase 1 work item 5: GVisorSandbox.
+"""GVisorSandbox integration.
 
 Thin integration test: verifies the gvisor sandbox routes containers
 through the `runsc` runtime and keeps the Sandbox protocol contract.

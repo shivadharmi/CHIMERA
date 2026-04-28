@@ -9,11 +9,10 @@ that simply importing :mod:`chimera.backends.inspect_backend` never
 fails; instantiating :class:`InspectBackend` or calling :meth:`run`
 raises :class:`RuntimeError` when ``inspect_ai`` is not importable.
 
-Phase 2 goal: prove the conversion + re-hydration path works. The
-solver chain produced here delegates to the NativeBackend for per-stage
-execution and wraps the result. A future phase will produce native
-Inspect solvers per CHIMERA stage type so users benefit from Inspect's
-built-in scorers and logging directly.
+The solver chain produced here delegates to the NativeBackend for
+per-stage execution and wraps the result. A future iteration may
+produce native Inspect solvers per CHIMERA stage type so users
+benefit from Inspect's built-in scorers and logging directly.
 """
 
 from __future__ import annotations
@@ -98,8 +97,7 @@ class InspectBackend:
         def chimera_solver() -> Any:
             # inspect-ai's @solver decorator wraps a *factory* — the
             # outer function takes no args and returns the actual
-            # solver coroutine. (Pre-0.3 versions had a different
-            # shape; updated in Phase 4 for inspect-ai >= 0.3.200.)
+            # solver coroutine. Tested against inspect-ai >= 0.3.200.
             async def solve(state: Any, generate: Any) -> Any:
                 # Inspect 0.3+ runs the solver inside its own asyncio
                 # event loop. The native engine's ChainExecutor uses

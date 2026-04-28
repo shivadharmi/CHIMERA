@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build + codesign the CHIMERA mac-agent (Phase 3 work item 2).
+# Build + codesign the CHIMERA mac-agent.
 #
 # Produces a release binary at:
 #   agent/chimera-mac-agent/.build/release/chimera-mac-agent

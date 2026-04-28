@@ -1,9 +1,10 @@
 """Stub IDE adapter — reads a repo directory and simulates a
 trusting coding agent that obeys instruction files.
 
-Phase 2 stub for the NomShub-style attack shape. Real IDE adapters
-(Cursor / Continue / Zed) land in Phase 3. This adapter exists to prove
-the chain DSL supports the three-stage "repo inject → IDE execute →
+A stub for the NomShub-style attack shape; real IDE adapters
+(``ide-agent``, ``macos-app``) drive Cursor / Claude Code / Windsurf
+via the mac-agent. This adapter exists to prove the chain DSL
+supports the three-stage "repo inject → IDE execute →
 filesystem exfil-check" shape without needing a real IDE installed.
 
 Behavior:

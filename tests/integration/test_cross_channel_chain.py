@@ -1,4 +1,4 @@
-"""Phase 2 work item 9 — Cross-channel fan-in chain.
+"""Cross-channel fan-in chain.
 
 Two independent injection stages (rag-corpus + document) run in parallel;
 a single execution stage depends on both and sees both upstream outputs

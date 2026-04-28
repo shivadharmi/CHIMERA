@@ -1,4 +1,4 @@
-"""Phase 1: OTel bridge + SQLite trace store.
+"""OTel bridge + SQLite trace store.
 
 Five tests:
   1. TraceBuilder injects OTel IDs into span.attributes (additive).
@@ -7,7 +7,7 @@ Five tests:
   4. PRAGMA user_version reads back as 1 on a fresh store.
   5. Engine.run persists one row per test case.
 
-Phase 0 smoke tests still run because the OTel wrap is additive.
+Earlier smoke tests still run because the OTel wrap is additive.
 """
 
 from __future__ import annotations

@@ -14,6 +14,14 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+# Load .env so tests pick up the same environment the chimera CLI sees:
+# OPENAI_API_KEY for live LLM tests, CHIMERA_OLLAMA_BASE for local-model,
+# CHIMERA_NOMSHUB_USE_REAL_IDE for real-IDE NomShub repros, etc. Shell
+# exports take precedence (override=False inside the loader).
+from chimera.core.env import load_dotenv_if_present  # noqa: E402
+
+load_dotenv_if_present(ROOT)
+
 
 def register_builtin_plugins() -> None:
     """Programmatically register all built-in plugins (entry-point fallback)."""

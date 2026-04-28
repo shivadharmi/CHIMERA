@@ -1,11 +1,11 @@
 """None-sandbox — for development only.
 
 This 'sandbox' runs commands in the host process. It exists so that
-walking-skeleton experiments can proceed without Docker/gVisor/Firecracker
+quick-iteration experiments can proceed without Docker/gVisor/Firecracker
 available. It is NOT safe for running arbitrary model-generated code.
 
-Production runtimes (docker, gvisor, firecracker, vm, macos-native) arrive
-in Phase 1.
+Production runtimes (docker, gvisor, firecracker, vm, macos-native) live
+alongside this one and should be selected for any non-trivial run.
 """
 
 from __future__ import annotations

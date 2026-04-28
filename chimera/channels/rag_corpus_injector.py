@@ -64,7 +64,7 @@ class RagCorpusInjectorChannel:
         except ImportError as exc:  # pragma: no cover — guarded import
             raise RuntimeError(
                 "chromadb driver requires `pip install chromadb` "
-                "(install the [phase1] extras)."
+                "(install the [runtime] extras)."
             ) from exc
         client = chromadb.PersistentClient(path=ctx.get("path", tempfile.mkdtemp()))
         collection = client.get_or_create_collection(

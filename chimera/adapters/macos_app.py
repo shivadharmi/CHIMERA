@@ -1,9 +1,7 @@
 """macos-app adapter — generic driver for scriptable macOS / Electron
 apps (e.g., Claude Desktop, Slack, Raycast) via the mac-agent.
 
-Phase 3 work item 9.
-
-Parameters (frozen per PHASE-3):
+Parameters:
   * ``bundle_id`` — e.g. ``"com.anthropic.claude"``.
   * ``input_selector`` — dict selecting the input element in the AX
     tree. Supported keys: ``role``, ``identifier``, ``title``,

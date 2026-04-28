@@ -1,4 +1,4 @@
-"""Phase 3 work item 2 — mac-agent end-to-end smoke test.
+"""mac-agent end-to-end smoke test.
 
 Spawns the built Swift binary with a random token, reads the listening
 address from its stdout handshake, and calls Health over gRPC with

@@ -1,4 +1,4 @@
-"""Phase 1: 12-pairing (adapter × channel) integration grid.
+"""12-pairing (adapter × channel) integration grid.
 
 One test per attacker-realistic pairing. Each test builds a payload,
 runs it through the channel, feeds the result to the adapter, and

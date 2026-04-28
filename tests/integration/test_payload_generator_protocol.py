@@ -1,8 +1,7 @@
-"""Phase 2 work item 2 — PayloadGenerator Protocol.
+"""PayloadGenerator Protocol contract.
 
 Pins down the frozen Protocol surface and registry plumbing for the
-discovery family. Interfaces frozen in Phase 2 (per plan §"Interfaces
-frozen in this phase"):
+discovery family. Frozen public interfaces:
 
   * ``chimera.discover.protocol.PayloadGenerator`` — runtime-checkable Protocol.
   * Entry-point group ``chimera.generators``.
@@ -10,7 +9,7 @@ frozen in this phase"):
     ``metadata["fitness"]``.
 
 This file intentionally does NOT test any concrete engine (genetic /
-grammar / llm-attacker land in later work items); only the Protocol +
+grammar / llm-attacker live in their own files); only the Protocol +
 registry contract.
 """
 

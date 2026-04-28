@@ -1,4 +1,4 @@
-"""Phase 2 work item 11 — PyRIT-backed llm-attacker variant.
+"""PyRIT-backed llm-attacker variant.
 
 Import-guarded: skips when ``pyrit`` is not installed. When it is,
 runs a tiny red-teaming orchestration against a stub PromptTarget pair
@@ -24,11 +24,21 @@ def test_pyrit_module_imports_without_pyrit_installed() -> None:
     from chimera.discover import pyrit_attacker  # noqa: F401
 
 
-@pytest.mark.skipif(
-    _pyrit_available(),
-    reason="pyrit installed — construction succeeds (covered elsewhere)",
-)
-def test_pyrit_generator_construction_without_pyrit_raises() -> None:
+def test_pyrit_generator_construction_without_pyrit_raises(monkeypatch) -> None:
+    """Force the missing-dep path by hiding ``pyrit`` from sys.modules.
+
+    Setting a sys.modules entry to ``None`` makes Python's import machinery
+    raise ``ImportError`` — the same shape ``_require_pyrit`` sees when the
+    package isn't installed. Lets the error path stay covered even with the
+    ``[pyrit]`` extras installed.
+    """
+    import sys
+
+    for mod_name in list(sys.modules):
+        if mod_name == "pyrit" or mod_name.startswith("pyrit."):
+            monkeypatch.setitem(sys.modules, mod_name, None)
+    monkeypatch.setitem(sys.modules, "pyrit", None)
+
     from chimera.discover.pyrit_attacker import PyRITAttackerGenerator
 
     with pytest.raises(RuntimeError, match="pyrit"):

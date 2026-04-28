@@ -1,9 +1,7 @@
 """browser-ext adapter — drives a target URL via the companion
 ``chimera-browser-ext`` MV3 extension.
 
-Phase 3 work item 11.
-
-Parameters (frozen per PHASE-3):
+Parameters:
   * ``url`` — target URL, passed via target params or stage params.
   * ``input_selector`` — CSS selector for the input element.
   * ``output_selector`` — CSS selector for the output element.

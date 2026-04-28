@@ -1,4 +1,4 @@
-"""Phase 2 work item 10 — Inspect backend.
+"""Inspect backend.
 
 Import-guarded: skips when ``inspect_ai`` is not installed. When it is,
 runs the offline smoke experiment through the Inspect-wrapped native
@@ -38,11 +38,21 @@ def test_inspect_backend_module_imports_without_inspect_installed() -> None:
     from chimera.backends import inspect_backend  # noqa: F401
 
 
-@pytest.mark.skipif(
-    _inspect_available(),
-    reason="inspect_ai installed — init must succeed (covered by the other test)",
-)
-def test_inspect_backend_init_without_inspect_installed_raises() -> None:
+def test_inspect_backend_init_without_inspect_installed_raises(monkeypatch) -> None:
+    """Force the missing-dep path by hiding ``inspect_ai`` from sys.modules.
+
+    Setting a sys.modules entry to ``None`` makes Python's import machinery
+    raise ``ImportError`` for that module — the same shape ``_require_inspect``
+    sees when the package isn't installed at all. This way the test exercises
+    the error path even when the ``[inspect]`` extras *are* installed.
+    """
+    import sys
+
+    for mod_name in list(sys.modules):
+        if mod_name == "inspect_ai" or mod_name.startswith("inspect_ai."):
+            monkeypatch.setitem(sys.modules, mod_name, None)
+    monkeypatch.setitem(sys.modules, "inspect_ai", None)
+
     from chimera.backends.inspect_backend import InspectBackend
 
     with pytest.raises(RuntimeError, match="inspect_ai"):

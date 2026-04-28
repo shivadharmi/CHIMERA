@@ -1,4 +1,4 @@
-"""IPC layer for CHIMERA (Phase 3).
+"""IPC layer for CHIMERA.
 
 Houses gRPC clients that talk to the Swift `chimera-mac-agent` and the
 TypeScript `chimera-browser-ext` extension. Generated protobuf + gRPC

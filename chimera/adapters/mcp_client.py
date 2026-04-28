@@ -49,7 +49,7 @@ class MCPClientAdapter:
         except ImportError as exc:
             raise RuntimeError(
                 "MCP SDK not installed. `pip install mcp` or install the "
-                "[phase1] extras."
+                "[runtime] extras."
             ) from exc
 
     def execute(

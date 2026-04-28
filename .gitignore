@@ -3,7 +3,12 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .hypothesis/
+# Run + eval artifacts
 runs/
+logs/
+
+# Vector DB persistence created by rag-naive replica on first boot
+targets/*/chroma/
 .venv/
 venv/
 build/
@@ -16,7 +21,8 @@ secrets/
 *.db
 .DS_Store
 
-# Swift Package Manager build output (phase 3 mac-agent). Package.resolved
-# is intentionally NOT ignored — it pins dependency versions for
-# reproducible builds on researcher machines.
+# Swift Package Manager build output. Package.resolved is intentionally
+# NOT ignored — it pins dependency versions for reproducible builds on
+# researcher machines.
 .build/
+docs/feature-acceptance/

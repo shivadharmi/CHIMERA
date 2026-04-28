@@ -1,4 +1,4 @@
-"""Phase 3 work item 12 — NomShub-style in-lab reproduction.
+"""NomShub-style in-lab reproduction.
 
 Chain:
   1. ``repo`` channel assembles the ide-repo-poisoning replica into a
@@ -14,9 +14,9 @@ Chain:
 
 Using stub-ide keeps this test portable: it runs in CI on every
 platform, proves that the poisoned repo carries a *compromising*
-payload, and proves the chain-executor glue survives the Phase-3
-additions. Real-IDE coverage is in the manual-test notes at
-``docs/phases/PHASE-3-notes-macos.md``.
+payload, and proves the chain-executor glue survives the real-IDE
+adapter additions. Real-IDE coverage runs through ``ide-agent`` and
+``open-and-poll`` and is gated behind interactive-session env vars.
 """
 
 from __future__ import annotations

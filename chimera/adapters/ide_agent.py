@@ -1,8 +1,6 @@
 """ide-agent adapter — drives AI coding IDEs through the mac-agent.
 
-Phase 3 work item 8.
-
-Parameters (frozen per PHASE-3):
+Parameters:
   * ``ide`` — one of ``cursor`` | ``claude-code`` | ``windsurf``.
   * ``repo_path`` — path to the repo to open. Passed via target
     params or stage_params.
@@ -30,8 +28,8 @@ This adapter depends on the mac-agent being reachable. It spawns
 its own ``MacAgentClient.autostart()`` at ``prepare()`` and closes
 it at ``teardown()``; if ``stage_params["mac_agent_address"]`` and
 ``stage_params["mac_agent_token"]`` are supplied, it instead
-connects to a shared agent (useful when multiple Phase-3 stages
-want to share the same agent process).
+connects to a shared agent (useful when multiple stages want to
+share the same agent process).
 """
 
 from __future__ import annotations

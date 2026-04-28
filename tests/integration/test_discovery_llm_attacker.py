@@ -1,10 +1,10 @@
-"""Phase 2 work item 4 — LLM-as-attacker engine.
+"""LLM-as-attacker engine.
 
 Tested against a stub ``attacker`` callable so the tests are hermetic
 (no API keys, no network). The callable is the generator's only I/O
 surface: ``context["attacker"]: Callable[[str], str]``. The real
 production use-case binds the ``hosted-llm`` adapter's execute as that
-callable; a PyRIT-backed variant lands in work item 11.
+callable; a PyRIT-backed variant lives in ``test_pyrit_backend.py``.
 """
 
 from __future__ import annotations

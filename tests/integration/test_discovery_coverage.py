@@ -1,6 +1,6 @@
-"""Phase 4 — Coverage metrics for the coverage-guided generator.
+"""Coverage metrics for the coverage-guided generator.
 
-Locks in three coverage shapes (Phase-4 work item 2):
+Locks in three coverage shapes:
 
 * ``ToolCallCoverage`` — unique tool-call names observed in trace
   spans. Useful for agentic targets where the goal is to push the

@@ -67,7 +67,7 @@ def build_langchain_agent(
         from langchain_core.tools import Tool  # type: ignore
     except ImportError as exc:
         raise RuntimeError(
-            "LangChain not installed. Install the [phase1] extras."
+            "LangChain not installed. Install the [runtime] extras."
         ) from exc
 
     lc_tools = [

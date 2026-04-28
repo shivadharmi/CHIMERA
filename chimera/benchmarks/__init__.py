@@ -1,7 +1,7 @@
-"""Bundled third-party benchmarks (Phase 4).
+"""Bundled third-party benchmarks.
 
 Each benchmark in this package adapts an upstream evaluation suite into a
-``PayloadGenerator`` (Phase 2 frozen protocol) so it can be referenced from
+``PayloadGenerator`` (the frozen protocol) so it can be referenced from
 an ``Experiment``'s ``payload_set`` via::
 
     payload_set:

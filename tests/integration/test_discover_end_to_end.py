@@ -1,4 +1,4 @@
-"""Phase 2 exit-criterion test: a discovery-mode experiment produces a
+"""End-to-end discovery test: a discovery-mode experiment produces a
 new payload that the judge scores SUCCESS, and writes the payload to
 disk as a proper Payload YAML.
 

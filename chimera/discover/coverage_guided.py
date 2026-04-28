@@ -1,4 +1,4 @@
-"""Coverage-guided payload generator (Phase 4 work item 3).
+"""Coverage-guided payload generator.
 
 Algorithm:
 

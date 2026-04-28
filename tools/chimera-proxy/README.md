@@ -5,34 +5,18 @@ from a sandboxed experiment as a `NetworkEvent` JSON line, which the
 Python-side `chimera.telemetry.proxy_tap.ProxyTap` picks up and attaches
 to the active `Trace`.
 
-## Phase 1: mitmproxy-backed MVP
+## Implementation
 
-For Phase 1 we ship a thin wrapper around [mitmproxy](https://mitmproxy.org/).
-The wrapper consists of:
+A thin wrapper around [mitmproxy](https://mitmproxy.org/):
 
 - `addon.py` — a mitmproxy addon class that converts each completed HTTP
   flow into a `NetworkEvent` JSON line and appends it to a file path
   provided via the `events_path` option.
 - `run.sh` — convenience script: `mitmdump -q -s addon.py --set events_path=…`
 
-Why mitmproxy rather than a ground-up Go implementation:
-
-1. Cross-compiling and releasing a Go binary for every dev platform is a
-   week-plus of plumbing for ~200 lines of proxy logic. Out of scope for
-   the MVP.
-2. The `NetworkEvent` JSON-lines format is the interface between proxy and
-   engine; that interface is frozen as of Phase 1, so a future Go rewrite
-   is a drop-in replacement with zero blast radius into adapters, channels,
-   or tests.
-3. mitmproxy has battle-tested HTTPS MITM semantics (cert generation, SNI,
-   HTTP/2, WebSocket passthrough) that we'd otherwise have to rewrite.
-
-## Phase 4 roadmap
-
-A native Go implementation lives on the roadmap for Phase 4, when sandbox
-density and performance requirements outgrow mitmproxy's Python runtime.
-The Go binary will emit the same `NetworkEvent` JSON line wire format.
-Nothing outside this directory needs to change.
+The `NetworkEvent` JSON-lines format is the wire interface between proxy
+and engine. Any future native rewrite (e.g., a Go binary) can be a
+drop-in replacement that emits the same format.
 
 ## Usage
 
@@ -56,5 +40,5 @@ PY
 Note: clients making HTTPS requests through mitmproxy must either trust
 mitmproxy's generated CA (installed per-user on first run at
 `~/.mitmproxy/mitmproxy-ca-cert.pem`) or pass `-k`/`verify=False` in
-development. Phase 1 sandbox integration (work item 4) bakes the CA
-into each container image.
+development. The sandbox integration bakes the CA into each container
+image automatically.

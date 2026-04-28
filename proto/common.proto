@@ -1,8 +1,8 @@
 // CHIMERA — shared gRPC types for mac-agent and browser-extension.
 //
-// This file is part of the frozen Phase 3 wire format. Any breaking
-// change must bump the package version (chimera.common.v2) and keep
-// v1 alive for at least one phase.
+// This file is part of the frozen wire format. Any breaking change
+// must bump the package version (chimera.common.v2) and keep v1
+// alive for at least one release cycle.
 //
 // Trace correlation and authorization travel as request METADATA
 // (gRPC headers), not as fields on every message:
@@ -14,7 +14,7 @@
 //
 // The mac-agent-client/browser-ext-client on the Python side are
 // responsible for stamping these headers before every call; handlers
-// forward the IDs onto any emitted Span.attributes so Phase 1's
+// forward the IDs onto any emitted Span.attributes so the core's
 // TraceBuilder stitching keeps working.
 
 syntax = "proto3";

@@ -1,4 +1,4 @@
-"""Phase 3 work items 3-7 — endpoint-level coverage via MacAgentClient.
+"""Endpoint-level coverage via MacAgentClient.
 
 Exercises AX, AppleScript, and FSEvents through the high-level
 Python client. Screen capture is covered by an importable

@@ -1,4 +1,4 @@
-"""Phase 4 — AgentDojo benchmark loader (WI 4)."""
+"""AgentDojo benchmark loader."""
 
 from __future__ import annotations
 

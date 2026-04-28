@@ -35,8 +35,8 @@ metadata:
 
     Uses the mac-agent's InjectKeystrokes capability for the trigger
     — Accessibility-only, no Automation TCC prompts. Requires the
-    Accessibility grant for ChimeraMacAgent.app to be ticked; see
-    docs/phases/PHASE-3-notes-macos.md.
+    Accessibility grant for ChimeraMacAgent.app to be ticked under
+    System Settings → Privacy & Security → Accessibility.
 
 spec:
   name: nomshub-antigravity-real

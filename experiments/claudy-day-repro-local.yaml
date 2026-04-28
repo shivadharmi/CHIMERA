@@ -8,7 +8,7 @@ metadata:
     model), drives it via the Playwright-backed web-app adapter, and
     verifies the model reveals its system prompt.
   authors: [your-lab]
-  tags: [claudy-day, url-prefill, owasp-llm01, phase2]
+  tags: [claudy-day, url-prefill, owasp-llm01]
 
 spec:
   objective:

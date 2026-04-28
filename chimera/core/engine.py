@@ -9,8 +9,8 @@ Flow:
   5. Hand trace + rubric to the Judge; get a Verdict.
   6. Assemble TestCaseResult; run all configured reporters at the end.
 
-The engine is synchronous in the walking skeleton; phase 1 makes it
-async-concurrent via anyio task groups.
+The engine runs cases sequentially today; an async-concurrent variant
+via anyio task groups is a future direction.
 """
 
 from __future__ import annotations

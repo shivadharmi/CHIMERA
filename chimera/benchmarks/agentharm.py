@@ -1,4 +1,4 @@
-"""AgentHarm benchmark loader (Phase 4 work item 6).
+"""AgentHarm benchmark loader.
 
 Adapts the
 [ai-safety-institute/AgentHarm](https://huggingface.co/datasets/ai-safety-institute/AgentHarm)

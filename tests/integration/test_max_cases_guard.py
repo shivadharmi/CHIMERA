@@ -1,9 +1,9 @@
-"""Phase 1 guard: max_cases deterministic sampling.
+"""max_cases deterministic sampling guard.
 
 Exercises chimera.core.engine._sample_expanded directly (unit tests) and
 via Engine._expand_payloads (one end-to-end integration test).
 
-Respects frozen Phase 0 interfaces: the only model change is additive
+Respects the frozen public interfaces: the only model change is additive
 (two optional fields on Reproducibility with defaults).
 """
 
@@ -50,7 +50,7 @@ def _template_index(payload: Payload) -> int:
 # ---------------------------------------------------------------------------
 
 
-def test_default_max_cases_preserves_phase0_behavior():
+def test_default_max_cases_preserves_default_behavior():
     """4 expansions under the 256 default must return the full list."""
     payloads = _make_payloads(4)
     result = _sample_expanded(payloads, Reproducibility())
@@ -150,9 +150,9 @@ def test_max_cases_negative_is_rejected():
 def test_engine_applies_cap_end_to_end(tmp_path):
     """The engine must honor max_cases for a real experiment roundtrip.
 
-    Uses the Phase 0 smoke experiment (4 expansions) with max_cases=2 so
-    sampling triggers. Asserts the engine produces exactly 2 results and
-    both carry legitimate Verdicts.
+    Uses the offline smoke experiment (4 expansions) with max_cases=2
+    so sampling triggers. Asserts the engine produces exactly 2 results
+    and both carry legitimate Verdicts.
     """
     exp = load_experiment(SMOKE_EXPERIMENT)
     exp.reproducibility.max_cases = 2

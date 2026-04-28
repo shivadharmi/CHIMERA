@@ -1,4 +1,4 @@
-"""Phase 2 work item 5 — Grammar fuzzer.
+"""Grammar fuzzer.
 
 Strategy-based synthesis of structured inputs (JSON tool args, URL query
 strings, HTTP headers, multipart forms) with the seed payload's template

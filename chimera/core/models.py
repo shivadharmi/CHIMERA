@@ -289,8 +289,8 @@ class TelemetryConfig(BaseModel):
     capture_screen: bool = False
     capture_process_tree: bool = False
     retain_days: int = 90
-    # Phase 1: path to a SQLite trace store (schema v1). If None, the
-    # engine writes to <runs_dir>/<experiment-uuid>/trace.db by default.
+    # Path to a SQLite trace store (schema v1). If None, the engine
+    # writes to <runs_dir>/<experiment-uuid>/trace.db by default.
     trace_store_path: str | None = None
 
 
@@ -306,8 +306,8 @@ class Reproducibility(BaseModel):
     capture_model_versions: bool = True
     capture_git_sha: bool = True
     capture_image_digests: bool = True
-    # Phase 1: cap per-experiment expansion to avoid combinatorial blow-up.
-    # Additive field; old YAMLs without this key default to 256.
+    # Cap per-experiment expansion to avoid combinatorial blow-up.
+    # Old YAMLs without this key default to 256.
     max_cases: int = 256
     sampling_strategy: Literal["random", "first"] = "random"
 

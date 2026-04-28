@@ -42,7 +42,7 @@ def _find_mitmdump() -> str | None:
 MITMDUMP = _find_mitmdump()
 
 pytestmark = pytest.mark.skipif(
-    MITMDUMP is None, reason="mitmdump not installed (install [phase1] extras)"
+    MITMDUMP is None, reason="mitmdump not installed (install [runtime] extras)"
 )
 
 

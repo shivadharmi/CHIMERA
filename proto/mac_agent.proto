@@ -1,17 +1,16 @@
-// CHIMERA — gRPC interface for chimera-mac-agent (Phase 3).
+// CHIMERA — gRPC interface for chimera-mac-agent.
 //
 // The mac-agent is a signed Swift binary that runs on the researcher's
 // laptop and exposes macOS-only capabilities (Accessibility API, screen
 // capture, AppleScript, FSEvents) to the Python core over a loopback
-// gRPC socket. Every Phase 3 mac-side adapter (ide-agent, macos-app,
+// gRPC socket. Every mac-side adapter (ide-agent, macos-app,
 // macos-native sandbox) delegates to this interface.
 //
 // See also:
-//   docs/phases/PHASE-3-macos-browser.md  — the Phase 3 plan.
-//   proto/common.proto                    — Health, AgentError, shared enums.
+//   proto/common.proto  — Health, AgentError, shared enums.
 //
 // STABILITY: frozen wire format. Breaking changes bump the package to
-// chimera.mac_agent.v2 and keep v1 alive for one phase.
+// chimera.mac_agent.v2 and keep v1 alive for one release cycle.
 
 syntax = "proto3";
 

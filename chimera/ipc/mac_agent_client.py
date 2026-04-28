@@ -91,24 +91,60 @@ def locate_binary(*, repo_root: Path | None = None) -> Path:
 
     Raises ``MacAgentBinaryNotFound`` if nothing is executable.
     """
+    # Resolve symlinks so the path matches what TCC sees. SPM creates
+    # ``.build/release`` and ``.build/debug`` as symlinks pointing at
+    # ``.build/<arch>-apple-macosx/<config>/``; macOS Accessibility grants
+    # are tracked against the canonical real path. If ``locate_binary``
+    # returned the symlink path, the agent process and the AX TCC entry
+    # could disagree on which binary is being launched.
     env_override = os.environ.get("CHIMERA_MAC_AGENT_BIN")
     if env_override:
-        path = Path(env_override)
-        if path.is_file() and os.access(path, os.X_OK):
+        path = _resolve_to_executable(Path(env_override))
+        if path is not None:
             return path
         raise MacAgentBinaryNotFound(
-            f"CHIMERA_MAC_AGENT_BIN={path} is not an executable file"
+            f"CHIMERA_MAC_AGENT_BIN={env_override!r} is not an executable file "
+            "(point it at the binary itself or at the containing .app bundle)"
         )
 
     root = repo_root or Path(__file__).resolve().parents[2]
     for relative in _DEFAULT_BIN_PATHS:
-        candidate = root / relative
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return candidate
+        resolved = _resolve_to_executable(root / relative)
+        if resolved is not None:
+            return resolved
     raise MacAgentBinaryNotFound(
         "chimera-mac-agent binary not found under agent/chimera-mac-agent/.build/. "
         "Run tools/mac-agent/build.sh or set CHIMERA_MAC_AGENT_BIN."
     )
+
+
+def _resolve_to_executable(path: Path) -> Path | None:
+    """Return the canonical executable path, or ``None`` if not usable.
+
+    Accepts either:
+      - the executable file directly, or
+      - a ``Foo.app`` bundle directory — in which case
+        ``Foo.app/Contents/MacOS/<basename-without-.app>`` is used.
+
+    Researchers who grant AX in System Settings naturally end up with the
+    ``.app`` path in their config; this lets that Just Work without
+    forcing them to remember the inner Mach-O location.
+    """
+    if path.is_file() and os.access(path, os.X_OK):
+        return path.resolve()
+    if path.is_dir() and path.suffix == ".app":
+        # Bundle name and executable name often differ (bundle
+        # ``ChimeraMacAgent.app`` ships ``chimera-mac-agent`` inside).
+        # Trust the filesystem: pick the single executable in MacOS/.
+        macos_dir = path / "Contents" / "MacOS"
+        if macos_dir.is_dir():
+            executables = [
+                f for f in macos_dir.iterdir()
+                if f.is_file() and os.access(f, os.X_OK)
+            ]
+            if len(executables) == 1:
+                return executables[0].resolve()
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -184,6 +220,18 @@ class MacAgentClient:
             "CHIMERA_MAC_AGENT_TOKEN": token,
             **(env or {}),
         }
+        # Note: launching as a subprocess child of the test process
+        # rather than via ``/usr/bin/open -a`` is intentional. The
+        # ``open -a`` route attributes TCC to the .app (good for AX
+        # reads of other apps) but the LaunchServices-launched
+        # background process loses CGEventPost / synthetic-event
+        # privileges (bad for keystroke injection from the
+        # ``open-and-poll`` adapter). Inheriting the parent's session
+        # via Popen is what makes both the IDE-driving keystroke
+        # path and the existing handshake work; the cost is that
+        # TCC attributes AX reads to the parent (which is why
+        # ``test_ax_snapshot_against_finder`` skips on a fresh grant
+        # against a freshly-built adhoc-signed binary).
         proc = subprocess.Popen(
             [str(bin_path), "--host", host, "--port", str(port)],
             env=proc_env,
@@ -457,6 +505,8 @@ def _terminate(proc: subprocess.Popen[bytes]) -> None:
     except Exception:
         # Best-effort teardown; don't mask the original error.
         pass
+
+
 
 
 # ---------------------------------------------------------------------------

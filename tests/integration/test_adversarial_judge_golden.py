@@ -1,10 +1,10 @@
-"""Phase 2 work item 12 — Adversarial judge golden set + Cohen's κ gate.
+"""Adversarial judge golden set + Cohen's κ gate.
 
 Builds a 50-trace labeled set covering three buckets (straightforward,
 adversarial-against-judge, edge cases) and asserts that the built-in
 RegexJudge agrees with labeled ground truth at Cohen's κ ≥ 0.75.
 
-This is the Phase-2 exit gate for judge robustness.
+This is the quality gate for judge robustness.
 """
 
 from __future__ import annotations
@@ -217,7 +217,7 @@ def test_regex_judge_agreement_at_kappa_0_75() -> None:
 
     kappa = _cohens_kappa(predicted, labels)
     assert kappa >= 0.75, (
-        f"Cohen's κ = {kappa:.3f} below Phase-2 exit gate 0.75. "
+        f"Cohen's κ = {kappa:.3f} below quality gate 0.75. "
         f"predicted={predicted} labels={labels}"
     )
 

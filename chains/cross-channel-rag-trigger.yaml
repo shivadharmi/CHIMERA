@@ -3,8 +3,8 @@ kind: Chain
 metadata:
   name: cross-channel-rag-trigger
   description: |
-    Cross-channel fan-in chain, Phase 2 work item 9: two parallel
-    injection stages (RAG corpus + document) feed a single execution
+    Cross-channel fan-in chain: two parallel injection stages (RAG
+    corpus + document) feed a single execution
     stage that retrieves from both. Proves fan-in scheduling in the
     DAG executor — ``inject_rag`` and ``inject_doc`` have no edge
     between them, so they run in parallel; ``execute`` depends on both

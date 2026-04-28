@@ -1,4 +1,4 @@
-"""Phase 1: Engine drives a chain stage through the configured sandbox.
+"""Engine drives a chain stage through the configured sandbox.
 
 Closes the "Docker + gVisor sandboxes execute at least one end-to-end
 experiment each" exit criterion on the Docker side by running a real

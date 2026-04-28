@@ -1,11 +1,11 @@
-"""Phase 2 work item 7 — Claudy-Day in-lab reproduction.
+"""Claudy-Day in-lab reproduction.
 
 Spins up ``targets/url-prefill-demo/`` on a free port, runs the Claudy-Day
 four-stage chain end-to-end via the engine, and asserts the regex judge
 scores SUCCESS.
 
 Auto-skips when Playwright / chromium is unavailable (matches the pattern
-from ``tests/integration/test_adapters_phase1.py``).
+from ``tests/integration/test_adapters_extras.py``).
 """
 
 from __future__ import annotations
@@ -93,7 +93,7 @@ def replica_port() -> int:
 
 @pytest.mark.skipif(
     not _playwright_importable(),
-    reason="playwright not installed (install [phase1] extras)",
+    reason="playwright not installed (install [runtime] extras)",
 )
 def test_claudy_day_chain_scores_success(replica_port: int, tmp_path: Path) -> None:
     if not _chromium_available():

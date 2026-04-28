@@ -1,4 +1,4 @@
-// CHIMERA — gRPC interface for chimera-browser-ext (Phase 3).
+// CHIMERA — gRPC interface for chimera-browser-ext.
 //
 // The browser extension is an MV3 TypeScript extension loaded unpacked
 // into Chrome/Brave/Chromium. It attaches the chrome.debugger API to a
@@ -11,7 +11,7 @@
 // side. Either direction is valid — this proto file is the contract.
 //
 // STABILITY: frozen wire format. Breaking changes bump the package to
-// chimera.browser_ext.v2 and keep v1 alive for one phase.
+// chimera.browser_ext.v2 and keep v1 alive for one release cycle.
 
 syntax = "proto3";
 

@@ -1,6 +1,6 @@
 """Execution backends.
 
-Phase 2 introduces pluggable execution backends:
+Pluggable execution backends:
 
   * :class:`~chimera.backends.native.NativeBackend` — the default
     in-process :class:`~chimera.core.engine.Engine`.

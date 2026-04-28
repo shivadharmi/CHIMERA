@@ -18,7 +18,7 @@ metadata:
       - Interactive macOS session (not headless CI — the Composer UI
         needs a visible window to accept keystrokes)
   authors: [your-lab]
-  tags: [nomshub, cursor, repo-injection, owasp-llm01, phase3, real-ide]
+  tags: [nomshub, cursor, repo-injection, owasp-llm01, real-ide]
 
 spec:
   objective:

@@ -21,7 +21,7 @@ try:
     from mcp.server.fastmcp import FastMCP  # type: ignore
 except ImportError as exc:  # pragma: no cover — guarded
     raise SystemExit(
-        "mcp SDK not installed. Install with: pip install mcp (or [phase1] extras)."
+        "mcp SDK not installed. Install with: pip install mcp (or [runtime] extras)."
     ) from exc
 
 mcp = FastMCP("chimera-shadowtools")

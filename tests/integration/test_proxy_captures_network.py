@@ -1,4 +1,4 @@
-"""Phase 1 work item 3: chimera-proxy captures network events.
+"""chimera-proxy captures network events.
 
 Three tests:
   1. Unit — ProxyTap parses pre-written JSONL into NetworkEvent objects
@@ -168,7 +168,7 @@ def origin_server():
 
 @pytest.mark.skipif(
     MITMDUMP is None,
-    reason="mitmdump not installed (install the [phase1] extras)",
+    reason="mitmdump not installed (install the [runtime] extras)",
 )
 def test_mitmdump_addon_captures_http_round_trip(tmp_path, origin_server):
     events_path = tmp_path / "events.jsonl"

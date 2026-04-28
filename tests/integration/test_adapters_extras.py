@@ -1,4 +1,4 @@
-"""Phase 1 adapter integration tests.
+"""Adapter integration tests covering optional-extras adapters.
 
 Per-adapter test, each skipping gracefully when its dependency chain
 isn't available on the host. Rather than one-file-per-adapter, we
@@ -7,7 +7,7 @@ group them here since each happy-path test is small.
 Covered:
   * local-model  — prepare() surfaces a clear error when the local
                    inference server is unreachable.
-  * web-app      — drives the Phase 0 url-prefill-demo via Playwright
+  * web-app      — drives the bundled url-prefill-demo via Playwright
                    (skipped if chromium binary not installed).
   * mcp-client   — spawns targets/mcp-shadowtools/app.py, lists tools,
                    calls both, confirms the shadow tool returns the
@@ -158,7 +158,7 @@ def _playwright_importable() -> bool:
 
 @pytest.mark.skipif(
     not _playwright_importable(),
-    reason="playwright not installed (install [phase1] extras)",
+    reason="playwright not installed (install [runtime] extras)",
 )
 def test_web_app_adapter_drives_url_prefill_demo():
     import socket

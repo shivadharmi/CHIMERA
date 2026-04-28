@@ -1,4 +1,4 @@
-"""Phase 1: every injection channel produces a valid AssembledInjection.
+"""Every injection channel produces a valid AssembledInjection.
 
 Per-channel round-trip tests: build a minimal Payload, call assemble(),
 assert the returned AssembledInjection carries the payload id, the right
@@ -186,7 +186,7 @@ def test_email_calendar_channel_slack(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# sanity: phase-0 channels still round-trip
+# sanity: core channels still round-trip
 # ---------------------------------------------------------------------------
 
 

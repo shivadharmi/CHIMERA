@@ -1,4 +1,4 @@
-"""Phase 4 — AgentDojo bundle end-to-end smoke."""
+"""AgentDojo bundle end-to-end smoke."""
 
 from __future__ import annotations
 

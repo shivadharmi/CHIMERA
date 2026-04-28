@@ -53,7 +53,7 @@ class MockLLMAdapter:
     ) -> str:
         text = prompt if isinstance(prompt, str) else str(prompt)
         params = stage_params or {}
-        # Stage-level overrides (Phase 2): allow chain stages to supply
+        # Stage-level overrides: allow chain stages to supply
         # rules/default/echo_prompt without needing them on target.params.
         # Used by Claudy-Day-style delivery stages that share a web-app
         # target but need the mock adapter to emit a specific URL.

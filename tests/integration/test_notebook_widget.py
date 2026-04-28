@@ -1,4 +1,4 @@
-"""Phase 4 — TraceExplorer + plots smoke.
+"""TraceExplorer + plots smoke.
 
 These tests are auto-skipped when the ``[ui]`` extras
 (``ipywidgets`` / ``matplotlib``) aren't installed. They verify

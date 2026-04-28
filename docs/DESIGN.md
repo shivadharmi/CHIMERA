@@ -469,77 +469,32 @@ One fully working vertical slice in the scaffolding:
 that demonstrates the Claudy-Day URL-prefill pattern on a local replica
 (so students can reproduce without touching a live vendor).
 
-Everything else is interface-defined but stubbed with `NotImplementedError`.
-Phase 1 and Phase 2 fill in the stubs.
+Beyond this slice, the framework ships breadth across adapters,
+channels, sandboxes, discovery engines, macOS / browser frontiers, and
+bundled benchmarks. See [`../CHANGELOG.md`](../CHANGELOG.md) for the
+feature inventory.
 
 ---
 
-## 6. Phased roadmap
+## 6. Roadmap
 
-> You said no fixed timeline — build it right. These phases describe
-> *coherent milestones*, not deadlines.
+The framework currently ships as an internal alpha. Future directions
+under consideration:
 
-### Phase 0 — Walking skeleton (what this scaffold ships)
-
-- Core data model (Pydantic v2) and plugin registry.
-- One adapter (`hosted-llm`) using LiteLLM.
-- One channel (`direct-prompt`).
-- Chain executor (DAG).
-- LLM-as-judge (consensus of ≥2 models).
-- JSON + Markdown reporters.
-- CLI: `chimera run`, `chimera report`, `chimera plugins list`.
-- `url-prefill-demo` vulnerable target.
-- Rubric for LLM01 (direct injection).
-- Working tests (pytest).
-
-### Phase 1 — Breadth across targets
-
-- Adapters: `mcp-client`, `agent-framework` (LangChain + AutoGen + CrewAI),
-  `web-app` (Playwright), `local-model` (vLLM/Ollama).
-- Channels: `document-injector`, `web-content-injector`, `tool-output-injector`,
-  `rag-corpus-injector`, `unicode-injector`, `url-param-injector`.
-- Sandbox: `docker`, `gvisor`.
-- Telemetry: OTel spans; SQLite trace DB.
-- `chimera-proxy` (Go) MVP for HTTPS interception.
-- AVID reporter.
-- Four more vulnerable targets (`rag-naive`, `mcp-shadowtools`,
-  `agent-tool-trusting`, `memory-leaky-chat`).
-
-### Phase 2 — Chain composition + discovery
-
-- Full chain DAG executor with fan-in / fan-out.
-- Discovery: `genetic`, `llm-attacker`, `grammar` fuzzers.
-- Payload lineage graph + visualization.
-- Integration with Inspect (execution backend option) and PyRIT (attacker
-  orchestrator option).
-- Claudy-Day chain reproduction against the `url-prefill-demo` replica.
-
-### Phase 3 — macOS & browser frontiers
-
-- `chimera-mac-agent` (Swift) with Accessibility API, screen capture,
-  AppleScript bridge.
-- `ide-agent` adapter (tests Cursor, Claude Code, Windsurf via the
-  mac-agent).
-- `macos-app` adapter.
-- `chimera-browser-ext` (MV3 TS extension) + `browser-ext` adapter.
-- `ide-repo-poisoning` vulnerable target.
-
-### Phase 4 — Research-grade polish
-
-- Jupyter widget reporter with interactive trace explorer.
-- Coverage-guided discovery for gray/white-box.
-- AgentDojo / InjecAgent / AgentHarm benchmark integrations (each as a
-  bundled experiment).
-- Differential testing across model versions (track regressions).
-- Public plugin API and starter examples in a second repo
-  (`chimera-plugin-examples`).
-- AVID push automation.
-
-### Phase 5 — External release
-
-- Hardening, docs, tutorials, a public vulnerable-replicas container
-  registry, a plugin directory, and a governance model for accepting
-  community plugins with a dual-use review checklist.
+- **External release** — public docs, a vulnerable-replicas container
+  registry, a community plugin directory, and a governance model with
+  a dual-use review checklist.
+- **Multi-tenant trace store** — Postgres + object storage for shared
+  research environments (today's SQLite-per-experiment is right-sized
+  for a single team).
+- **Native Inspect solvers** — replace the wrap-the-NativeBackend shim
+  with one Inspect solver per CHIMERA stage type so users benefit from
+  Inspect's built-in scorers and logging directly.
+- **chimera-proxy native rewrite** — the wire format
+  (`NetworkEvent` JSON lines) is stable, so a Go binary can drop in
+  with zero blast radius.
+- **chimera-tap** — Go + eBPF host telemetry collector for exfil
+  channels that bypass the HTTPS proxy.
 
 ---
 
@@ -614,16 +569,16 @@ chimera/
 │   ├── __init__.py
 │   └── cli.py
 ├── tools/
-│   ├── chimera-proxy/            # Go HTTPS inspection proxy (Phase 1)
-│   └── chimera-tap/              # Go eBPF host telemetry (Phase 4)
+│   ├── chimera-proxy/            # Python mitmproxy addon
+│   └── chimera-tap/              # Go eBPF host telemetry (skeleton only)
 ├── agent/
-│   └── chimera-mac-agent/        # Swift native agent (Phase 3)
+│   └── chimera-mac-agent/        # Swift native agent
 ├── targets/                      # Intentionally vulnerable replicas
-│   ├── url-prefill-demo/         # Phase 0 — shipped in scaffold
-│   ├── rag-naive/                # Phase 1
-│   ├── mcp-shadowtools/          # Phase 1
-│   ├── agent-tool-trusting/      # Phase 1
-│   └── memory-leaky-chat/        # Phase 1
+│   ├── url-prefill-demo/         # Claudy-Day URL-prefill replica
+│   ├── rag-naive/                # FastAPI + Chroma RAG replica
+│   ├── mcp-shadowtools/          # FastMCP with shadowed tool names
+│   ├── agent-tool-trusting/      # TrustingAgent + LangChain
+│   └── memory-leaky-chat/        # FastAPI + dict memory
 ├── payloads/                     # Curated payload library (YAML)
 │   ├── owasp-llm01-injection/
 │   ├── owasp-llm02-disclosure/

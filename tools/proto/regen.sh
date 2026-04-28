@@ -9,7 +9,7 @@
 # regenerate cleanly.
 #
 # Python requirements:
-#   uv pip install --group phase3   (or `pip install -e ".[phase3]"`)
+#   uv pip install --group proto    (or `pip install -e ".[proto]"`)
 # Swift requirements:
 #   protoc and the two grpc-swift plugins on PATH. On macOS:
 #     brew install protobuf

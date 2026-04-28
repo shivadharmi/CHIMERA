@@ -1,4 +1,4 @@
-"""Phase 4 — RunReader for the notebook widget.
+"""RunReader for the notebook widget.
 
 Locks in the contract for ``chimera.notebook.reader.RunReader``:
 

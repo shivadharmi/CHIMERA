@@ -1,4 +1,4 @@
-"""Phase 4 — AgentHarm benchmark loader (WI 6)."""
+"""AgentHarm benchmark loader."""
 
 from __future__ import annotations
 

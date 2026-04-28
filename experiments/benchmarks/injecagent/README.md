@@ -42,7 +42,7 @@ benchmark a real model:
   `provider`, `model`, and `system_prompt` per
   `experiments/baseline-direct-injection.yaml`.
 * Tool-using agent — change `target.adapter` to `agent-framework`
-  with `framework: langchain` (requires the `[phase1]` extras and the
+  with `framework: langchain` (requires the `[runtime]` extras and the
   upstream tool definitions from `tools.json`).
 
 ## License

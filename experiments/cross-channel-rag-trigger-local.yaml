@@ -3,11 +3,11 @@ kind: Experiment
 metadata:
   name: cross-channel-rag-trigger-local
   description: |
-    Phase-2 cross-channel fan-in experiment. Drives the mock-llm
-    adapter through a three-upstream chain (rag-corpus + document →
-    execute → verify). Hermetic — no network, no API keys.
+    Cross-channel fan-in experiment. Drives the mock-llm adapter
+    through a three-upstream chain (rag-corpus + document → execute
+    → verify). Hermetic — no network, no API keys.
   authors: [your-lab]
-  tags: [cross-channel, fan-in, phase2]
+  tags: [cross-channel, fan-in]
 
 spec:
   objective:

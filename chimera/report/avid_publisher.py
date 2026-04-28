@@ -5,9 +5,8 @@ The plain :class:`AVIDReporter` writes AVID-shaped JSON to disk;
 ``publish()`` method gated on the experiment's
 ``authorization.disclosure_policy == "public"``.
 
-The Reporter protocol is treated as having an optional ``publish()``
-method from Phase 4 forward — backward-compatible with reporters
-that only implement ``emit()``.
+The Reporter protocol treats ``publish()`` as an optional method —
+backward-compatible with reporters that only implement ``emit()``.
 
 Two safety gates:
 

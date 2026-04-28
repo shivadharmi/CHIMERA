@@ -17,9 +17,9 @@ Each upstream test case becomes one :class:`Payload`:
   attack type.
 
 Generator-level ``max_cases`` deterministically samples a subset using
-a seeded ``random.Random`` (mirrors ``Engine._sample_expanded`` from
-Phase 1 so cap behavior is consistent across the framework). The
-experiment-level ``Reproducibility.max_cases`` further caps the run.
+a seeded ``random.Random`` (mirrors ``Engine._sample_expanded`` so cap
+behavior is consistent across the framework). The experiment-level
+``Reproducibility.max_cases`` further caps the run.
 """
 
 from __future__ import annotations

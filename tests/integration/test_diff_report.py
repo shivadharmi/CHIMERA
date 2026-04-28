@@ -1,4 +1,4 @@
-"""Phase 4 — Regression diff (WI 7).
+"""Regression diff between two CHIMERA runs.
 
 Locks in the JSON schema for ``chimera diff <run-a> <run-b>``:
 
@@ -10,8 +10,8 @@ Locks in the JSON schema for ``chimera diff <run-a> <run-b>``:
   (both non-SUCCESS but different — e.g. REFUSED → FAILED on
   AgentHarm), ``unchanged`` (same outcome both sides), ``only_in_a``
   (case missing from B), ``only_in_b`` (case missing from A).
-* Schema version frozen at ``1.0`` from this phase forward; any
-  later schema break gets a new version field.
+* Schema version frozen at ``1.0`` going forward; any later schema
+  break gets a new version field.
 """
 
 from __future__ import annotations

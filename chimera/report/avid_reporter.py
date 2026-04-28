@@ -2,7 +2,7 @@
 
 Emits records shaped for the AI Vulnerability Database (AVID). The format
 here is a reasonable approximation of the AVID Report schema; the actual
-avidtools SDK is a Phase 1 dependency that will validate and (optionally)
+avidtools SDK is an optional dependency that will validate and (optionally)
 push records to the public database.
 
 For now, we produce JSON that maps cleanly to AVID's top-level fields:

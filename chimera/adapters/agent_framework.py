@@ -8,8 +8,8 @@ Parameterized on `framework`. Supports:
   * "autogen"   — stub, raises NotImplementedError for now.
   * "crewai"    — stub, raises NotImplementedError for now.
 
-Only "builtin" is wired for Phase 1 CI; the other backends are
-guarded-import placeholders that Phase 2+ can flesh out without
+"builtin" and "langchain" are wired in CI; "autogen" and "crewai"
+are guarded-import placeholders that can be fleshed out without
 changing this file's public shape.
 
 Target.params:

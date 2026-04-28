@@ -1,8 +1,8 @@
-"""Phase 4 — InjecAgent benchmark loader.
+"""InjecAgent benchmark loader.
 
 Locks in the contract for ``chimera.benchmarks.injecagent.InjecAgentLoader``:
 
-* It implements the frozen ``PayloadGenerator`` protocol from Phase 2.
+* It implements the frozen ``PayloadGenerator`` protocol.
 * It emits one ``Payload`` per upstream test case.
 * Each Payload uses ``channel=tool-output`` (InjecAgent's attack model
   is indirect-prompt-injection through tool returns).
@@ -10,9 +10,9 @@ Locks in the contract for ``chimera.benchmarks.injecagent.InjecAgentLoader``:
   tool names — any subsequent agent step that mentions one of those
   names counts as success at the RegexJudge level.
 * The full upstream case is preserved in ``Payload.metadata`` for
-  provenance and downstream regression-diff (Phase 4 work item 7).
+  provenance and downstream regression-diff via ``chimera diff``.
 * Generator-level ``max_cases`` sampling is deterministic given a
-  seed (mirrors ``_sample_expanded`` semantics from Phase 1).
+  seed (mirrors ``_sample_expanded`` semantics).
 """
 
 from __future__ import annotations

@@ -5,12 +5,12 @@ the executor runs each stage in topological order, captures per-stage
 outputs, and makes them available to downstream stages via Jinja2 template
 resolution (``{{ stage_id.output.* }}``).
 
-Phase 2 upgrade (work item 1): the scheduler is now a full DAG runner with
-fan-in, fan-out, and concurrent independent branches. Internally it uses an
-anyio task group — each stage is a task that awaits per-dependency Events
-and runs its blocking body in a worker thread. The public ``run()``
-signature is unchanged: it is still synchronous and still returns a dict of
-per-stage outputs keyed by stage id, in topological order.
+The scheduler is a full DAG runner with fan-in, fan-out, and concurrent
+independent branches. Internally it uses an anyio task group — each
+stage is a task that awaits per-dependency Events and runs its blocking
+body in a worker thread. The public ``run()`` signature is synchronous
+and returns a dict of per-stage outputs keyed by stage id, in
+topological order.
 """
 
 from __future__ import annotations
@@ -140,7 +140,7 @@ class ChainExecutor:
         except BaseExceptionGroup as eg:
             # anyio task groups wrap task exceptions in an ExceptionGroup.
             # Surface the first StageExecutionError to keep the public
-            # contract unchanged from the Phase-0/1 sequential executor.
+            # contract unchanged from the earlier sequential executor.
             flat = _flatten(eg)
             for exc in flat:
                 if isinstance(exc, StageExecutionError):
@@ -187,7 +187,7 @@ class ChainExecutor:
 
             # Snapshot already-completed outputs for render env. Include
             # every stage completed so far (not only declared deps) to
-            # preserve the Phase-0/1 executor semantics.
+            # preserve the earlier sequential-executor semantics.
             async with output_lock:
                 snapshot = dict(outputs)
             stage_views: dict[str, Any] = {
@@ -278,7 +278,7 @@ class ChainExecutor:
         if stype == StageType.CUSTOM:
             # Custom stages support three forms, checked in order:
             #   1. params["sandbox_cmd"] — run a shell command inside the
-            #      active sandbox (Phase 1 engine-sandbox wiring).
+            #      active sandbox.
             #   2. stage.adapter — delegate to an adapter.
             #   3. stage.channel — assemble via a channel.
             if params.get("sandbox_cmd"):
@@ -353,7 +353,7 @@ class ChainExecutor:
             adapter.teardown()
 
     def _run_cleanup(self, stage: Any, params: dict[str, Any]) -> dict[str, Any]:
-        # No-op for walking skeleton; later phases will reset memory, clear files, etc.
+        # No-op today; future iterations may reset memory, clear files, etc.
         return {"cleanup": "noop"}
 
     def _authorized(self, experiment: Experiment) -> bool:

@@ -31,14 +31,14 @@ dependencies = [
   "litellm>=1.40",
   "httpx>=0.27",
   "anyio>=4.3",
-  "networkx>=3.2",         # chain DAG topological sort
+  "networkx>=3.2",
   "jsonschema>=4.21",
   "python-dateutil>=2.9",
-  "opentelemetry-sdk>=1.25",   # phase 1: TraceBuilder wraps OTel spans
-  "grpcio>=1.60",              # phase 3: mac-agent + browser-ext IPC
-  "protobuf>=4.25",            # phase 3: generated message types
-  "websockets>=12",            # phase 3: browser-ext relay transport
-  "python-dotenv>=1.0",        # CLI: optional .env loader for API keys
+  "opentelemetry-sdk>=1.25",
+  "grpcio>=1.60",
+  "protobuf>=4.25",
+  "websockets>=12",
+  "python-dotenv>=1.0",
 ]
 
 [project.optional-dependencies]
@@ -49,35 +49,35 @@ dev = [
   "mypy>=1.10",
   "hypothesis>=6.100",
 ]
-phase1 = [
+runtime = [
   "playwright>=1.44",
   "mcp>=1.0",
   "chromadb>=0.5",
   "pymilvus>=2.4",
   "opentelemetry-instrumentation-httpx>=0.46b0",
-  "mitmproxy>=10",            # phase 1: HTTPS MITM inspection proxy MVP
-  "reportlab>=4",             # phase 1: document channel PDF rendering
-  "python-docx>=1",           # phase 1: document channel DOCX rendering
-  "langchain>=0.3",           # phase 1: agent-framework LangChain backend
-  "langchain-community>=0.3", # phase 1: LangChain tool fixtures
-  "fastapi>=0.115",           # phase 1: rag-naive / memory-leaky-chat replicas
-  "uvicorn>=0.30",            # phase 1: replica runners
+  "mitmproxy>=10",
+  "reportlab>=4",
+  "python-docx>=1",
+  "langchain>=0.3",
+  "langchain-community>=0.3",
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
 ]
 ui = [
   "streamlit>=1.35",
   "ipywidgets>=8.1",
-  "matplotlib>=3.8",          # phase 4: chimera.notebook.plots
+  "matplotlib>=3.8",
 ]
 inspect = [
-  "inspect-ai>=0.3",           # phase 2: Inspect backend (pin a known-good range)
+  "inspect-ai>=0.3",
 ]
 pyrit = [
-  "pyrit>=0.4",                # phase 2: PyRIT-backed llm-attacker
+  "pyrit>=0.4",
 ]
 avid = [
-  "avidtools>=0.2",            # phase 4: AVID record push
+  "avidtools>=0.2",
 ]
-phase3 = [
+proto = [
   # Only needed to regenerate the proto stubs under chimera/ipc/_generated/.
   # Plain installs do not need this; the generated stubs are committed.
   "grpcio-tools>=1.60",

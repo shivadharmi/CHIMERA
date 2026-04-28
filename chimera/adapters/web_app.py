@@ -1,6 +1,6 @@
 """Playwright-driven web-app adapter.
 
-Targets HTML applications (like the Phase 0 url-prefill-demo) by
+Targets HTML applications (like the bundled url-prefill-demo) by
 navigating to a URL, typing the prompt into a CSS-selected input,
 submitting the form, and reading the response from another selector.
 
@@ -48,7 +48,7 @@ class WebAppAdapter:
         except ImportError as exc:
             raise RuntimeError(
                 "WebAppAdapter requires playwright. "
-                "Install the [phase1] extras and run `playwright install chromium`."
+                "Install the [runtime] extras and run `playwright install chromium`."
             ) from exc
         p = target.params or {}
         if not p.get("url"):

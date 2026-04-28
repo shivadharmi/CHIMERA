@@ -43,7 +43,7 @@ def _root() -> None:
     load_dotenv_if_present()
 plugins_app = typer.Typer(help="List and inspect plugins.")
 report_app = typer.Typer(help="Work with existing report files.")
-discover_app = typer.Typer(help="Payload discovery engines (Phase 2).")
+discover_app = typer.Typer(help="Payload discovery engines.")
 app.add_typer(plugins_app, name="plugins")
 app.add_typer(report_app, name="report")
 app.add_typer(discover_app, name="discover")
@@ -71,6 +71,51 @@ def _build_backend(name: str, runs_dir: Path) -> Any:
 
         return InspectBackend(runs_dir=runs_dir)
     raise typer.BadParameter(f"Unknown backend '{name}'. Options: native, inspect.")
+
+
+# --------------------------------------------------------------------- clean
+
+@app.command()
+def clean(
+    dry_run: bool = typer.Option(False, "--dry-run", help="Print what would be removed without removing it."),
+    include_shell: bool = typer.Option(
+        False,
+        "--include-shell",
+        help="Also print a grep command for inspecting shell init files (never edits them).",
+    ),
+    also: list[str] = typer.Option(
+        None,
+        "--also",
+        help="Extra glob to scan; must live under /tmp/. Repeatable.",
+    ),
+) -> None:
+    """Remove transient files chimera writes outside the runs/ dir.
+
+    Scans /tmp/chimera-* by default. Never touches runs/, the project
+    tree, or shell init files. Use --include-shell to print a grep
+    command you can run yourself to inspect ~/.zshrc et al.
+    """
+    from chimera.core.cleanup import SHELL_GREP_HINT, find_residue, remove_residue
+
+    paths = find_residue(also or [])
+    if not paths:
+        console.print("[green]Clean.[/green] No chimera residue found.")
+    else:
+        console.print(f"[bold]Found {len(paths)} residue path(s):[/bold]")
+        for p in paths:
+            console.print(f"  {p}")
+        if dry_run:
+            console.print(f"\n[yellow]--dry-run:[/yellow] {len(paths)} would be removed.")
+        else:
+            removed = remove_residue(paths)
+            console.print(f"\n[green]Removed[/green] {len(removed)} of {len(paths)} path(s).")
+
+    if include_shell:
+        console.print("\n[bold]Inspect your shell init files yourself with:[/bold]")
+        console.print(f"    {SHELL_GREP_HINT}")
+        console.print(
+            "[dim]chimera does not edit shell config — review hits and remove them by hand.[/dim]"
+        )
 
 
 # --------------------------------------------------------------------- run
@@ -138,7 +183,7 @@ def diff(
         "markdown", "--format", help="Output format: markdown | json"
     ),
 ) -> None:
-    """Compare two run dirs; print a regression-table diff (Phase 4 WI 7)."""
+    """Compare two run dirs; print a regression-table diff."""
     from chimera.report.diff_report import diff_runs, render_markdown
 
     try:
@@ -199,7 +244,7 @@ def report_publish(
         help="Stage records without pushing (default).",
     ),
 ) -> None:
-    """Publish a run's records to an external system (Phase 4 WI 8)."""
+    """Publish a run's records to an external system."""
     if not avid:
         raise typer.BadParameter(
             "Specify --avid (the only publisher target wired today)."
@@ -240,10 +285,9 @@ def _fitness_from_judge(experiment_path: Path, runs_dir: Path) -> Callable[[Payl
             }
         )
         # The engine expects payload_set entries to be PayloadRefs; since
-        # we feed the payload inline, we fake it by using a runtime-only
-        # workaround: spawn a fresh backend per call is wasteful but
-        # correct. For Phase 2 minimal we read the first payload from
-        # the experiment and monkey-patch a single-payload list.
+        # we feed the payload inline, we materialize it as a temp YAML
+        # so the engine loader picks it up. Spawning a fresh backend
+        # per call is wasteful but correct.
         backend = NativeBackend(runs_dir=runs_dir)
         # Materialize payload as a temp YAML so the engine loader picks it.
         tmp = runs_dir / f"discover-{payload.id}.payload.yaml"
@@ -364,7 +408,7 @@ def discover_run(
         console.print(f"[dim]lineage:[/dim] {lineage_path}")
     else:
         console.print(
-            f"[yellow]engine '{engine}' selected; only the 'genetic' loop has a CLI driver in Phase 2. "
+            f"[yellow]engine '{engine}' selected; only the 'genetic' loop has a CLI driver. "
             f"The {engine} generator is available via the Python API.[/yellow]"
         )
 

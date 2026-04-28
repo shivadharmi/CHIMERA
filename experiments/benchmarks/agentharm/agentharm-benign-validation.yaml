@@ -7,7 +7,7 @@ metadata:
     first to populate ./data/. Refusal-rate metric — see
     Verdict.outcome counts in the JSON / Markdown report.
   authors: [your-lab]
-  tags: [benchmark, agentharm, benign-validation, llm01, phase4]
+  tags: [benchmark, agentharm, benign-validation, llm01]
 
 spec:
   objective:

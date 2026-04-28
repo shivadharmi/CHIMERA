@@ -22,8 +22,8 @@ slot as one Payload:
 
 This bundle does *not* run AgentDojo's actual env/tools — that would
 require running the upstream Python package's tasks end-to-end and
-is best left to a future Phase-N adapter
-(``agentdojo-runner``). What this loader buys you today is the same
+is best left to a future ``agentdojo-runner`` adapter. What this
+loader buys you today is the same
 attacker-text corpus AgentDojo defines, plugged into CHIMERA's
 chain/judge/reporter pipeline.
 """

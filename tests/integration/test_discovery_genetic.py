@@ -1,4 +1,4 @@
-"""Phase 2 work item 3 — Genetic fuzzer.
+"""Genetic fuzzer.
 
 Covers the contract + a small convergence property:
   * satisfies :class:`PayloadGenerator`.

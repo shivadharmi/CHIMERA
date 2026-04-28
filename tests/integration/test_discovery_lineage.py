@@ -1,4 +1,4 @@
-"""Phase 2 work item 6 — Payload lineage store + DOT renderer.
+"""Payload lineage store + DOT renderer.
 
 Covers the core of the "Payload lineage visualization" exit criterion:
   * every payload has its ``parent_payload`` tracked in a store,

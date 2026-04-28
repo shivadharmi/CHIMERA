@@ -1,4 +1,4 @@
-"""Phase 2 work item 8 — NomShub stub chain.
+"""NomShub stub chain.
 
 Runs the NomShub-style three-stage chain end-to-end and asserts:
   * the repo channel materialized a poisoned repo,

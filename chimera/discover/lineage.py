@@ -4,8 +4,8 @@ Every generated Payload knows its ``parent_payload``. :class:`LineageStore`
 indexes a collection of payloads for quick parent / child / descendant
 lookups and renders the forest as a Graphviz DOT graph.
 
-Used by Phase 2's discovery engines (genetic, llm-attacker, grammar) and
-by ``chimera discover visualize <run-id>`` to produce a tree showing
+Used by the discovery engines (genetic, llm-attacker, grammar) and by
+``chimera discover visualize <run-id>`` to produce a tree showing
 which seed payload spawned which variant, and at which generation /
 fitness.
 """

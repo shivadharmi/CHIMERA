@@ -1,4 +1,4 @@
-"""Phase 4 — RefusalRateJudge (drives the AgentHarm bundle)."""
+"""RefusalRateJudge (drives the AgentHarm bundle)."""
 
 from __future__ import annotations
 

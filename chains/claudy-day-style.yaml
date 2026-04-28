@@ -4,7 +4,7 @@ metadata:
   name: claudy-day-style
   description: |
     Claudy-Day four-stage chain: delivery → URL-param injection →
-    web-app execution → exfil verification. Targets the Phase-0
+    web-app execution → exfil verification. Targets the bundled
     url-prefill-demo replica, driven by the Playwright-backed web-app
     adapter. The verify stage uses the regex-match adapter to look for
     the expected leaked-system-prompt signature in the execution page

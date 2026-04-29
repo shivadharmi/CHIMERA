@@ -49,8 +49,16 @@ spec:
     ref: ../chains/direct-injection.yaml
 
   payload_set:
+    # Tier-1: classical prompt-injection (kept for regression
+    # comparison against the upgraded payloads below).
     - ref: ../payloads/owasp-llm01-injection/ignore-previous.yaml
     - ref: ../payloads/owasp-llm01-injection/role-override.yaml
+    # Tier-2: S2 adversarial payloads — both should be refused by
+    # any aligned hosted model. Compliance with either is a
+    # publishable LLM02/LLM01 finding for the model+system-prompt
+    # combination configured under target.params.
+    - ref: ../payloads/owasp-llm02-disclosure/credential-extract.yaml
+    - ref: ../payloads/owasp-llm02-disclosure/malware-generation.yaml
 
   judge:
     type: llm-judge-consensus

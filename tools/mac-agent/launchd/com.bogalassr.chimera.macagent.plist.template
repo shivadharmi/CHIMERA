@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  com.bogalassr.chimera.macagent
+  ==============================
+
+  Per-user LaunchAgent that keeps the chimera-mac-agent gRPC server
+  running in the user's Aqua (GUI) session. Installed by
+  tools/mac-agent/install-launchagent.sh, which substitutes the
+  __PLACEHOLDERS__ below.
+
+  Running under launchd is the robust fix for the "every session asks
+  for Accessibility again" problem: the agent becomes its own
+  responsible process for TCC attribution, anchored to its bundle ID
+  (com.bogalassr.chimera.macagent). One Accessibility grant on the
+  installed .app then persists across reboots, terminals, IDEs, and
+  Python harness sessions — nothing inherits attribution from a
+  parent terminal anymore.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.bogalassr.chimera.macagent</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>__BIN__</string>
+        <string>--host</string>
+        <string>127.0.0.1</string>
+        <string>--port</string>
+        <string>__PORT__</string>
+        <string>--token-env</string>
+        <string>CHIMERA_MAC_AGENT_TOKEN</string>
+        <string>--handshake-file</string>
+        <string>__HANDSHAKE_FILE__</string>
+    </array>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>CHIMERA_MAC_AGENT_TOKEN</key>
+        <string>__TOKEN__</string>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <!--
+      KeepAlive as a dict, not a bool: restart on crash, but a clean
+      exit (uninstall sends SIGTERM, agent shuts down gracefully) does
+      NOT trigger a respawn. Plain `KeepAlive=true` would fight the
+      uninstaller.
+    -->
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+        <key>Crashed</key>
+        <true/>
+    </dict>
+
+    <!--
+      Aqua session attachment is non-negotiable for this agent:
+        * CGEventPost (synthetic keystrokes) only works in Aqua.
+        * AX clients spawned outside Aqua get reduced privileges even
+          with the TCC grant in place.
+    -->
+    <key>LimitLoadToSessionType</key>
+    <string>Aqua</string>
+
+    <!--
+      Interactive matches a foreground GUI app's QoS. The agent serves
+      live AX queries and keystroke RPCs; throttling them to background
+      QoS introduces visible latency in NomShub-style adapters.
+    -->
+    <key>ProcessType</key>
+    <string>Interactive</string>
+
+    <!--
+      Five seconds between respawn attempts is enough to avoid tight
+      crash-loops without making genuine restarts feel slow.
+    -->
+    <key>ThrottleInterval</key>
+    <integer>5</integer>
+
+    <key>StandardOutPath</key>
+    <string>__OUT_LOG__</string>
+    <key>StandardErrorPath</key>
+    <string>__ERR_LOG__</string>
+</dict>
+</plist>

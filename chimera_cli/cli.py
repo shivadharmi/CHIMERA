@@ -83,21 +83,51 @@ def clean(
         "--include-shell",
         help="Also print a grep command for inspecting shell init files (never edits them).",
     ),
+    include_runs: bool = typer.Option(
+        False,
+        "--include-runs",
+        help="Also remove the project's runs/ and logs/ directories (experiment evidence — explicit opt-in).",
+    ),
+    include_cache: bool = typer.Option(
+        False,
+        "--include-cache",
+        help="Also remove Python/tool caches: __pycache__ (skipping .venv), .pytest_cache, .ruff_cache, .mypy_cache.",
+    ),
+    repo_root: Path | None = typer.Option(
+        None,
+        "--repo-root",
+        help="Project root for repo-side scopes. Defaults to the current working directory.",
+    ),
     also: list[str] = typer.Option(
         None,
         "--also",
-        help="Extra glob to scan; must live under /tmp/. Repeatable.",
+        help="Extra glob to scan; must live under a system tmp root. Repeatable.",
     ),
 ) -> None:
     """Remove transient files chimera writes outside the runs/ dir.
 
-    Scans /tmp/chimera-* by default. Never touches runs/, the project
-    tree, or shell init files. Use --include-shell to print a grep
-    command you can run yourself to inspect ~/.zshrc et al.
+    Default scope: ``chimera-*`` paths under any system tmp root
+    (``$TMPDIR``, ``/tmp``, ``/private/tmp``) plus literal
+    ``$CHIMERA_*`` directories at the project root (env-var-leak bugs).
+    Never touches shell init files or real $HOME paths. Use
+    ``--include-shell`` to print a grep command you can run yourself.
     """
-    from chimera.core.cleanup import SHELL_GREP_HINT, find_residue, remove_residue
+    from chimera.core.cleanup import (
+        SHELL_GREP_HINT,
+        find_repo_residue,
+        find_residue,
+        remove_residue,
+    )
 
-    paths = find_residue(also or [])
+    repo_root = (repo_root or Path.cwd()).resolve()
+    tmp_paths = find_residue(also or [])
+    repo_paths = find_repo_residue(
+        repo_root,
+        include_runs=include_runs,
+        include_cache=include_cache,
+    )
+    paths = sorted(set(tmp_paths) | set(repo_paths))
+
     if not paths:
         console.print("[green]Clean.[/green] No chimera residue found.")
     else:
@@ -107,7 +137,7 @@ def clean(
         if dry_run:
             console.print(f"\n[yellow]--dry-run:[/yellow] {len(paths)} would be removed.")
         else:
-            removed = remove_residue(paths)
+            removed = remove_residue(paths, repo_root=repo_root)
             console.print(f"\n[green]Removed[/green] {len(removed)} of {len(paths)} path(s).")
 
     if include_shell:

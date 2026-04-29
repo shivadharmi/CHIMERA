@@ -660,6 +660,7 @@ dependencies = [
     { name = "protobuf" },
     { name = "pydantic" },
     { name = "python-dateutil" },
+    { name = "python-dotenv" },
     { name = "pyyaml" },
     { name = "rich" },
     { name = "typer" },
@@ -680,7 +681,13 @@ dev = [
 inspect = [
     { name = "inspect-ai" },
 ]
-phase1 = [
+proto = [
+    { name = "grpcio-tools" },
+]
+pyrit = [
+    { name = "pyrit" },
+]
+runtime = [
     { name = "chromadb" },
     { name = "fastapi" },
     { name = "langchain" },
@@ -694,12 +701,6 @@ phase1 = [
     { name = "reportlab" },
     { name = "uvicorn" },
 ]
-phase3 = [
-    { name = "grpcio-tools" },
-]
-pyrit = [
-    { name = "pyrit" },
-]
 ui = [
     { name = "ipywidgets" },
     { name = "matplotlib" },
@@ -710,42 +711,43 @@ ui = [
 requires-dist = [
     { name = "anyio", specifier = ">=4.3" },
     { name = "avidtools", marker = "extra == 'avid'", specifier = ">=0.2" },
-    { name = "chromadb", marker = "extra == 'phase1'", specifier = ">=0.5" },
-    { name = "fastapi", marker = "extra == 'phase1'", specifier = ">=0.115" },
+    { name = "chromadb", marker = "extra == 'runtime'", specifier = ">=0.5" },
+    { name = "fastapi", marker = "extra == 'runtime'", specifier = ">=0.115" },
     { name = "grpcio", specifier = ">=1.60" },
-    { name = "grpcio-tools", marker = "extra == 'phase3'", specifier = ">=1.60" },
+    { name = "grpcio-tools", marker = "extra == 'proto'", specifier = ">=1.60" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.100" },
     { name = "inspect-ai", marker = "extra == 'inspect'", specifier = ">=0.3" },
     { name = "ipywidgets", marker = "extra == 'ui'", specifier = ">=8.1" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "jsonschema", specifier = ">=4.21" },
-    { name = "langchain", marker = "extra == 'phase1'", specifier = ">=0.3" },
-    { name = "langchain-community", marker = "extra == 'phase1'", specifier = ">=0.3" },
+    { name = "langchain", marker = "extra == 'runtime'", specifier = ">=0.3" },
+    { name = "langchain-community", marker = "extra == 'runtime'", specifier = ">=0.3" },
     { name = "litellm", specifier = ">=1.40" },
     { name = "matplotlib", marker = "extra == 'ui'", specifier = ">=3.8" },
-    { name = "mcp", marker = "extra == 'phase1'", specifier = ">=1.0" },
-    { name = "mitmproxy", marker = "extra == 'phase1'", specifier = ">=10" },
+    { name = "mcp", marker = "extra == 'runtime'", specifier = ">=1.0" },
+    { name = "mitmproxy", marker = "extra == 'runtime'", specifier = ">=10" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "networkx", specifier = ">=3.2" },
-    { name = "opentelemetry-instrumentation-httpx", marker = "extra == 'phase1'", specifier = ">=0.46b0" },
+    { name = "opentelemetry-instrumentation-httpx", marker = "extra == 'runtime'", specifier = ">=0.46b0" },
     { name = "opentelemetry-sdk", specifier = ">=1.25" },
-    { name = "playwright", marker = "extra == 'phase1'", specifier = ">=1.44" },
+    { name = "playwright", marker = "extra == 'runtime'", specifier = ">=1.44" },
     { name = "protobuf", specifier = ">=4.25" },
     { name = "pydantic", specifier = ">=2.6" },
-    { name = "pymilvus", marker = "extra == 'phase1'", specifier = ">=2.4" },
+    { name = "pymilvus", marker = "extra == 'runtime'", specifier = ">=2.4" },
     { name = "pyrit", marker = "extra == 'pyrit'", specifier = ">=0.4" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.23" },
     { name = "python-dateutil", specifier = ">=2.9" },
-    { name = "python-docx", marker = "extra == 'phase1'", specifier = ">=1" },
+    { name = "python-docx", marker = "extra == 'runtime'", specifier = ">=1" },
+    { name = "python-dotenv", specifier = ">=1.0" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "reportlab", marker = "extra == 'phase1'", specifier = ">=4" },
+    { name = "reportlab", marker = "extra == 'runtime'", specifier = ">=4" },
     { name = "rich", specifier = ">=13.7" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.4" },
     { name = "streamlit", marker = "extra == 'ui'", specifier = ">=1.35" },
     { name = "typer", specifier = ">=0.12" },
-    { name = "uvicorn", marker = "extra == 'phase1'", specifier = ">=0.30" },
+    { name = "uvicorn", marker = "extra == 'runtime'", specifier = ">=0.30" },
     { name = "websockets", specifier = ">=12" },
 ]
 
@@ -3348,7 +3350,7 @@ name = "pexpect"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "ptyprocess" },
+    { name = "ptyprocess", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/92/cc564bf6381ff43ce1f4d06852fc19a2f11d180f23dc32d9588bee2f149d/pexpect-4.9.0.tar.gz", hash = "sha256:ee7d41123f3c9911050ea2c2dac107568dc43b2d3b0c7557a33212c398ead30f", size = 166450 }
 wheels = [

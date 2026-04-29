@@ -45,9 +45,37 @@ __all__ = [
     "MacAgentBinaryNotFound",
     "MacAgentHandshakeError",
     "MacAgentLaunchError",
+    "MacAgentLaunchdNotInstalled",
     "MacAgentClient",
     "locate_binary",
+    "LAUNCHD_LABEL",
 ]
+
+
+# ---------------------------------------------------------------------------
+# Per-user LaunchAgent layout
+# ---------------------------------------------------------------------------
+#
+# When the agent is installed via tools/mac-agent/install-launchagent.sh,
+# launchd runs it under a stable bundle ID. The Python client reads the
+# token + handshake from the locations below so it can connect to the
+# already-running agent instead of spawning its own (which would
+# inherit TCC attribution from the parent terminal — see the comment
+# on ``MacAgentClient.autostart`` for the long version).
+
+LAUNCHD_LABEL = "com.bogalassr.chimera.macagent"
+
+
+def _launchd_state_dir() -> Path:
+    return Path.home() / "Library" / "Application Support" / "Chimera" / "mac-agent"
+
+
+def _launchd_token_file() -> Path:
+    return _launchd_state_dir() / "token"
+
+
+def _launchd_handshake_file() -> Path:
+    return _launchd_state_dir() / "handshake.json"
 
 
 # ---------------------------------------------------------------------------
@@ -79,6 +107,16 @@ class MacAgentHandshakeError(RuntimeError):
 
 class MacAgentLaunchError(RuntimeError):
     """Raised when the mac-agent process exited before handshake."""
+
+
+class MacAgentLaunchdNotInstalled(RuntimeError):
+    """Raised when ``connect_launchd`` cannot find a usable LaunchAgent
+    instance — token/handshake files missing, recorded PID dead, or
+    the handshake is too stale to trust.
+
+    Distinct from ``MacAgentLaunchError`` so callers can fall back to
+    spawning a child without conflating "no install yet" with "install
+    is broken."""
 
 
 def locate_binary(*, repo_root: Path | None = None) -> Path:
@@ -186,6 +224,154 @@ class MacAgentClient:
         client = cls(address=address, token=token)
         client._open_channel()
         return client
+
+    @classmethod
+    def connect_launchd(
+        cls,
+        *,
+        handshake_max_age_seconds: float = 7 * 24 * 3600,
+        health_check_timeout: float = 3.0,
+    ) -> MacAgentClient:
+        """Connect to the chimera-mac-agent installed as a per-user LaunchAgent.
+
+        Reads the persistent bearer token from ``~/Library/Application
+        Support/Chimera/mac-agent/token`` and the listening address
+        from ``handshake.json`` next to it (both written by
+        ``tools/mac-agent/install-launchagent.sh``). Validates that
+        the recorded PID is still alive and the gRPC server answers a
+        Health probe before returning.
+
+        Use this from production adapters via
+        :meth:`connect_or_autostart`. The advantage over ``autostart``
+        is that the agent runs under launchd, so its TCC attribution
+        is anchored to the bundle ID ``com.bogalassr.chimera.macagent``
+        — one Accessibility grant survives forever, no matter which
+        terminal/IDE invoked the Python harness.
+
+        The returned client does NOT own the agent process; ``close()``
+        only tears down the gRPC channel. The launchd-managed agent
+        keeps running.
+
+        Raises:
+            MacAgentLaunchdNotInstalled: token/handshake missing, PID
+                dead, handshake stale, or Health RPC failed.
+        """
+        if platform.system() != "Darwin":
+            raise MacAgentLaunchdNotInstalled(
+                "LaunchAgent flow only applies on macOS."
+            )
+
+        token_file = _launchd_token_file()
+        handshake_file = _launchd_handshake_file()
+        if not token_file.is_file():
+            raise MacAgentLaunchdNotInstalled(
+                f"missing {token_file} — run tools/mac-agent/install-launchagent.sh"
+            )
+        if not handshake_file.is_file():
+            raise MacAgentLaunchdNotInstalled(
+                f"missing {handshake_file} — agent never wrote a handshake; "
+                f"check `launchctl print gui/$(id -u)/{LAUNCHD_LABEL}`"
+            )
+
+        # A stale handshake usually means the laptop slept across a
+        # boot, the agent crashed and the file lingered, or someone
+        # uninstalled without cleaning state. Treat it as "not
+        # installed" so callers fall back to a fresh spawn.
+        age = time.time() - handshake_file.stat().st_mtime
+        if age > handshake_max_age_seconds:
+            raise MacAgentLaunchdNotInstalled(
+                f"handshake at {handshake_file} is {age:.0f}s old "
+                f"(> {handshake_max_age_seconds:.0f}s threshold)"
+            )
+
+        try:
+            token = token_file.read_text().strip()
+        except OSError as exc:
+            raise MacAgentLaunchdNotInstalled(
+                f"cannot read {token_file}: {exc}"
+            ) from exc
+        if not token:
+            raise MacAgentLaunchdNotInstalled(f"empty token at {token_file}")
+
+        try:
+            payload = json.loads(handshake_file.read_text())
+        except (OSError, json.JSONDecodeError) as exc:
+            raise MacAgentLaunchdNotInstalled(
+                f"bad handshake {handshake_file}: {exc}"
+            ) from exc
+
+        address = payload.get("listening")
+        pid = payload.get("pid")
+        if not isinstance(address, str) or not address:
+            raise MacAgentLaunchdNotInstalled(
+                f"no 'listening' field in {handshake_file}: {payload!r}"
+            )
+
+        # `kill -0` is the canonical "is this PID still alive" probe:
+        # signal 0 isn't delivered, only the deliverability check
+        # runs. ProcessLookupError → the PID is reaped, so the
+        # handshake is from a previous (dead) launchd instance and
+        # we should fall through to autostart.
+        if isinstance(pid, int) and pid > 0:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError as exc:
+                raise MacAgentLaunchdNotInstalled(
+                    f"recorded pid {pid} is not running — launchd hasn't "
+                    f"respawned the agent yet, or it was uninstalled"
+                ) from exc
+            except PermissionError as exc:
+                # Different uid owns that pid — handshake is from a
+                # different user's install (rare on a single-user mac
+                # but possible in CI containers).
+                raise MacAgentLaunchdNotInstalled(
+                    f"pid {pid} is owned by another user"
+                ) from exc
+
+        client = cls(address=address, token=token)
+        client._open_channel()
+        # Probe with Health so we surface a stale-socket / firewall /
+        # token-mismatch failure here, not three layers up inside an
+        # adapter where the error is harder to map back to TCC setup.
+        try:
+            client.health(timeout=health_check_timeout)
+        except Exception as exc:
+            client.close()
+            raise MacAgentLaunchdNotInstalled(
+                f"health check failed against {address}: {exc}"
+            ) from exc
+        return client
+
+    @classmethod
+    def connect_or_autostart(
+        cls,
+        **autostart_kwargs: object,
+    ) -> MacAgentClient:
+        """Prefer the per-user LaunchAgent; fall back to spawning a child.
+
+        This is the recommended entrypoint for production adapters
+        (``macos_app``, ``ide_agent``, ``open_and_poll``). On a
+        researcher's mac that has run ``install-launchagent.sh``, this
+        returns a connected client without spawning anything — so the
+        TCC grant on the .app sticks across runs. If the LaunchAgent
+        isn't installed (or is currently broken), it transparently
+        falls back to ``autostart`` so a fresh checkout still works
+        without any setup.
+
+        Tests should call ``autostart`` directly so each test gets a
+        fresh isolated child process.
+        """
+        if platform.system() == "Darwin":
+            try:
+                return cls.connect_launchd()
+            except MacAgentLaunchdNotInstalled:
+                # The fallback is intentionally silent. A noisy log
+                # here would fire on every test run on machines that
+                # haven't opted into the LaunchAgent. The install
+                # script prints its own success message; absence of
+                # one is signal enough.
+                pass
+        return cls.autostart(**autostart_kwargs)  # type: ignore[arg-type]
 
     @classmethod
     def autostart(

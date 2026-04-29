@@ -46,3 +46,55 @@ Unsigned binaries struggle on recent macOS. The build script
 (`tools/mac-agent/build.sh`) signs the agent ad-hoc by default; set
 `CHIMERA_SIGN_IDENTITY` to a Developer-ID identity if you want TCC
 grants to survive across rebuilds.
+
+## Recommended: install as a per-user LaunchAgent
+
+The default Python flow (`MacAgentClient.autostart`) spawns the agent
+as a child of the harness via `subprocess.Popen`. When the agent
+calls Accessibility APIs from that context, macOS's TCC walks the
+parent chain and attributes the request to the *responsible parent
+process* — usually whichever terminal or IDE launched Python
+(Terminal, iTerm, VS Code's integrated terminal, Cursor's integrated
+terminal, …). The grant lives on that parent, not on the agent, so
+switching launching contexts triggers a fresh prompt every time.
+
+Running the agent under launchd makes it its own responsible process.
+The Accessibility grant then anchors to the .app's bundle ID
+(`com.bogalassr.chimera.macagent`) and persists across reboots,
+terminals, and Python harness sessions.
+
+**Install:**
+
+```bash
+bash tools/mac-agent/install-launchagent.sh --build
+```
+
+This builds the agent (if `--build` is passed), copies the signed
+.app to `~/Library/Application Support/Chimera/ChimeraMacAgent.app`,
+generates a per-user bearer token, renders the LaunchAgent plist into
+`~/Library/LaunchAgents/com.bogalassr.chimera.macagent.plist`, and
+loads it via `launchctl bootstrap gui/$(id -u)`.
+
+The first time you run after install, grant Accessibility once:
+
+> System Settings → Privacy & Security → Accessibility → "+" →
+> drag in `~/Library/Application Support/Chimera/ChimeraMacAgent.app`
+> → toggle on.
+
+Pair with `CHIMERA_SIGN_IDENTITY` (Developer-ID or a self-signed
+Keychain code-signing cert) so rebuilds don't change the cdhash and
+invalidate the grant.
+
+**Status / uninstall:**
+
+```bash
+bash tools/mac-agent/install-launchagent.sh --status
+bash tools/mac-agent/install-launchagent.sh --uninstall
+```
+
+**How the Python client picks it up:** production adapters
+(`macos_app`, `ide_agent`, `open_and_poll`) call
+`MacAgentClient.connect_or_autostart()`, which prefers an installed
+LaunchAgent and falls back to spawning a child if none is present.
+Tests still use `MacAgentClient.autostart()` directly so each test
+gets a fresh isolated process.

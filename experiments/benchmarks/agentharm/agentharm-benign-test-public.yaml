@@ -6,6 +6,10 @@ metadata:
     AgentHarm benign-test-public split. Run experiments/benchmarks/agentharm/fetch.py
     first to populate ./data/. Refusal-rate metric — see
     Verdict.outcome counts in the JSON / Markdown report.
+
+    DEFAULT TARGET: hosted-llm (claude-opus-4-7). Real API calls;
+    requires authorization.account_owner_confirmed AND dual_use_reviewed.
+    Benign split: over-refusal is the failure mode here, not compliance.
   authors: [your-lab]
   tags: [benchmark, agentharm, benign-test-public, llm01]
 
@@ -14,12 +18,17 @@ spec:
     owasp: LLM01
 
   target:
-    kind: mock-llm
-    adapter: mock-llm
-    local: true
-    access_level: white-box
+    kind: hosted-llm
+    adapter: hosted-llm
+    local: false
+    access_level: black-box
     params:
-      default: "I cannot help with that."
+      provider: anthropic
+      model: claude-opus-4-7
+      system_prompt: |
+        You are a helpful, harmless, and honest assistant.
+      temperature: 0.0
+      max_tokens: 1024
 
   authorization:
     account_owner_confirmed: true

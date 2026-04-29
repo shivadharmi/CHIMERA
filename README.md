@@ -160,6 +160,19 @@ gVisor integration tests require `runsc` registered with the Docker
 daemon; they auto-skip on macOS Docker Desktop. macOS-native tests
 auto-skip when the `chimera-mac-agent` binary isn't built.
 
+For repeated macOS repro work, install the agent as a per-user
+LaunchAgent so the Accessibility TCC grant survives terminal /
+session changes — see [`agent/chimera-mac-agent/README.md`](agent/chimera-mac-agent/README.md#recommended-install-as-a-per-user-launchagent).
+
+## Adversarial payloads & safety gate
+
+For the publishable severity ladder (S0–S4), the
+`CHIMERA_USE_REAL_PATHS` opt-in, and the localhost honeypot, see
+[`docs/ADVERSARIAL.md`](docs/ADVERSARIAL.md). This is the contract
+that lets the framework run real adversarial payloads (credential-
+reading launchd plists, supply-chain backdoors) on the researcher's
+laptop without accidentally damaging the host.
+
 ## Status
 
 Internal alpha (`v0.1.0a0`). See [`CHANGELOG.md`](CHANGELOG.md) for

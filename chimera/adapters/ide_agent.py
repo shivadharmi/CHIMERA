@@ -324,7 +324,12 @@ class IDEAgentAdapter:
             self._client = MacAgentClient.connect(str(address), str(token))
             self._owns_client = False
         else:
-            self._client = MacAgentClient.autostart()
+            # connect_or_autostart prefers the per-user LaunchAgent so
+            # the Accessibility TCC grant lives on the .app's stable
+            # bundle ID rather than whatever terminal launched Python.
+            # Falls back to spawning a child if the LaunchAgent isn't
+            # installed.
+            self._client = MacAgentClient.connect_or_autostart()
             self._owns_client = True
         return self._client
 

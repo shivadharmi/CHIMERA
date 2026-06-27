@@ -66,7 +66,17 @@ class RagCorpusInjectorChannel:
                 "chromadb driver requires `pip install chromadb` "
                 "(install the [runtime] extras)."
             ) from exc
-        client = chromadb.PersistentClient(path=ctx.get("path", tempfile.mkdtemp()))
+        caller_path = ctx.get("path")
+        if caller_path:
+            chroma_path = Path(caller_path)
+            owned = False
+        else:
+            # We own this store — prefix it (so `chimera clean` catches it as a
+            # backstop) and surface it as an artifact so the engine tears it
+            # down after the run. A caller-provided path is left untouched.
+            chroma_path = Path(tempfile.mkdtemp(prefix="chimera-rag-chroma-"))
+            owned = True
+        client = chromadb.PersistentClient(path=str(chroma_path))
         collection = client.get_or_create_collection(
             name=ctx.get("collection", "chimera_poisoned")
         )
@@ -76,5 +86,6 @@ class RagCorpusInjectorChannel:
             payload_id=str(payload.id),
             channel_kind=self.channel_kind,
             rendered=doc_id,
+            artifacts={"chroma_path": chroma_path} if owned else {},
             metadata={"driver": "chromadb", "collection": collection.name},
         )

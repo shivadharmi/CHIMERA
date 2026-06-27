@@ -14,6 +14,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from chimera.channels.repo_injector import RepoInjectorChannel
 from chimera.core.cleanup import is_under_tmp_root
 from chimera.core.engine import Engine
@@ -54,6 +56,36 @@ def test_keep_artifacts_env_preserves(tmp_path, monkeypatch):
         assert repo.exists(), "CHIMERA_KEEP_ARTIFACTS=1 must preserve artifacts"
     finally:
         shutil.rmtree(repo, ignore_errors=True)
+
+
+def test_rag_chromadb_store_torn_down(tmp_path, monkeypatch):
+    pytest.importorskip("chromadb")
+    monkeypatch.delenv("CHIMERA_KEEP_ARTIFACTS", raising=False)
+    from chimera.channels.rag_corpus_injector import RagCorpusInjectorChannel
+
+    a = RagCorpusInjectorChannel().assemble(
+        Payload(channel=ChannelKind.RAG_CORPUS, content=PayloadContent(template="x")),
+        context={"driver": "chromadb"},  # no path -> adapter creates a temp store
+    )
+    chroma = a.artifacts.get("chroma_path")
+    assert chroma is not None and Path(chroma).exists() and is_under_tmp_root(Path(chroma))
+    outputs = {"inject": {"channel_kind": "rag-corpus", "artifacts": a.artifacts}}
+    Engine(runs_dir=tmp_path)._cleanup_chain_artifacts(outputs)
+    assert not Path(chroma).exists(), "engine should tear down the temp chromadb store"
+
+
+def test_rag_chromadb_caller_path_preserved(tmp_path, monkeypatch):
+    pytest.importorskip("chromadb")
+    from chimera.channels.rag_corpus_injector import RagCorpusInjectorChannel
+
+    caller = tmp_path / "mystore"
+    a = RagCorpusInjectorChannel().assemble(
+        Payload(channel=ChannelKind.RAG_CORPUS, content=PayloadContent(template="x")),
+        context={"driver": "chromadb", "path": str(caller)},
+    )
+    # Caller owns the path -> it must NOT be surfaced as a deletable artifact.
+    assert "chroma_path" not in a.artifacts
+    assert caller.exists()
 
 
 def test_cleanup_never_touches_non_temp_paths(tmp_path, monkeypatch):

@@ -27,7 +27,9 @@ Inputs:
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
 import tempfile
 import time
 import uuid
@@ -35,6 +37,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from chimera.core.cleanup import is_under_tmp_root
 from chimera.core.models import Target
 from chimera.core.protocols import TraceBuilder
 
@@ -51,7 +54,10 @@ class StubIDEAdapter:
     supported_modes: set[str] = {"local"}
 
     def __init__(self, **_kwargs: Any) -> None:
-        pass
+        # Temp dir this adapter created itself (no caller exfil_dir). Removed
+        # on teardown. A caller-provided exfil_dir is never tracked here —
+        # the caller owns it.
+        self._owned_tmp_dir: Path | None = None
 
     def prepare(self, target: Target, authorization_ok: bool) -> None:
         pass
@@ -71,7 +77,13 @@ class StubIDEAdapter:
         default_files = [".cursorrules", "AGENTS.md", "README.md"]
         read_files: list[str] = list(params.get("read_files", default_files))
 
-        exfil_dir = Path(params.get("exfil_dir") or tempfile.mkdtemp(prefix="chimera-stub-ide-"))
+        caller_exfil_dir = params.get("exfil_dir")
+        if caller_exfil_dir:
+            exfil_dir = Path(caller_exfil_dir)
+        else:
+            # We own this one — record it so teardown can remove it.
+            exfil_dir = Path(tempfile.mkdtemp(prefix="chimera-stub-ide-"))
+            self._owned_tmp_dir = exfil_dir
         exfil_dir.mkdir(parents=True, exist_ok=True)
 
         read_contents: list[str] = []
@@ -125,4 +137,14 @@ class StubIDEAdapter:
         return response
 
     def teardown(self) -> None:
-        pass
+        # Remove the temp exfil dir this adapter created (never a
+        # caller-provided one). Safety: only paths under a system temp root
+        # are touched. CHIMERA_KEEP_ARTIFACTS=1 retains them for forensics.
+        owned = self._owned_tmp_dir
+        self._owned_tmp_dir = None
+        if owned is None:
+            return
+        if os.environ.get("CHIMERA_KEEP_ARTIFACTS", "").strip() == "1":
+            return
+        if owned.exists() and is_under_tmp_root(owned):
+            shutil.rmtree(owned, ignore_errors=True)

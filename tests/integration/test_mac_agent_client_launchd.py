@@ -32,10 +32,19 @@ def fake_state_dir(tmp_path, monkeypatch):
     ``_launchd_state_dir()``; redirecting that lets us simulate
     arbitrary install states without touching the real
     ``~/Library/Application Support/Chimera/mac-agent/``.
+
+    ``connect_launchd`` early-exits with a generic message on non-Darwin
+    hosts, so we also pin ``platform.system`` to ``"Darwin"``. That lets
+    these hermetic error-path assertions run on Linux CI too (the file /
+    handshake / pid logic they exercise is pure-Python and cross-platform).
     """
     monkeypatch.setattr(
         "chimera.ipc.mac_agent_client._launchd_state_dir",
         lambda: tmp_path,
+    )
+    monkeypatch.setattr(
+        "chimera.ipc.mac_agent_client.platform.system",
+        lambda: "Darwin",
     )
     return tmp_path
 

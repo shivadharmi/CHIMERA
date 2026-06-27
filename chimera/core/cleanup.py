@@ -59,6 +59,26 @@ _TMP_ROOTS: tuple[Path, ...] = tuple(
     )
 )
 
+def is_under_tmp_root(path: Path) -> bool:
+    """True if ``path`` resolves to a location under a system temp root.
+
+    Used as a safety gate before deleting transient artifacts: callers may
+    remove temp-root paths, but must never touch user-specified locations
+    (a custom ``out_dir``, a RAG store, a real repo, ...).
+    """
+    try:
+        resolved = Path(path).resolve()
+    except (OSError, RuntimeError):
+        return False
+    for root in _TMP_ROOTS:
+        try:
+            resolved.relative_to(root)
+            return True
+        except ValueError:
+            continue
+    return False
+
+
 # Name patterns that mark a path as chimera-managed in a tmp scope.
 # Used by both the default glob and the safety check that gates removal.
 _TMP_NAME_PATTERNS: tuple[str, ...] = ("chimera-*", "chimera_*")

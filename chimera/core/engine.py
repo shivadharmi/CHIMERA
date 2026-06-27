@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import itertools
 import logging
+import os
 import random
+import shutil
 import time
 import uuid
 from datetime import datetime, timezone
@@ -27,6 +29,7 @@ from typing import Any
 import yaml
 
 from chimera.chain.executor import ChainExecutor
+from chimera.core.cleanup import is_under_tmp_root
 from chimera.core.models import (
     ChannelKind,
     Experiment,
@@ -133,6 +136,12 @@ class Engine:
         # Judge
         verdict = self._judge(experiment, trace, rubric, outputs, test_case)
 
+        # Tear down transient channel artifacts (e.g. repo-channel repos that
+        # default to the system temp root). The judge has already run and the
+        # report carries the payload + trace, so the on-disk artifacts are
+        # disposable. Only paths under a system temp root are ever removed.
+        self._cleanup_chain_artifacts(outputs)
+
         finished = datetime.now(timezone.utc)
         return TestCaseResult(
             test_case=test_case,
@@ -170,6 +179,51 @@ class Engine:
             chain_outputs=outputs,
             models=experiment.judge.models,
         )
+
+    # ------------------------------------------------------------------ artifact cleanup
+
+    def _cleanup_chain_artifacts(self, outputs: dict[str, Any]) -> None:
+        """Remove transient filesystem artifacts a chain's channels created.
+
+        Injection channels (``repo``, ``document``, ...) surface their
+        artifacts in the stage output under ``artifacts`` (and the rendered
+        path under ``assembled``). When a chain stage doesn't pin an
+        ``out_dir``, those land in the system temp root and would otherwise
+        accumulate one-per-test-case forever.
+
+        Safety: only paths under a system temp root are ever touched
+        (``is_under_tmp_root``) — a user-specified ``out_dir``, a RAG store,
+        or any real location is left alone. Set ``CHIMERA_KEEP_ARTIFACTS=1``
+        to retain everything for forensic inspection.
+        """
+        if os.environ.get("CHIMERA_KEEP_ARTIFACTS", "").strip() == "1":
+            return
+
+        candidates: list[Path] = []
+        for stage_output in outputs.values():
+            if not isinstance(stage_output, dict):
+                continue
+            artifacts = stage_output.get("artifacts")
+            if isinstance(artifacts, dict):
+                candidates.extend(Path(v) for v in artifacts.values() if isinstance(v, (str, Path)))
+            assembled = stage_output.get("assembled")
+            if isinstance(assembled, (str, Path)):
+                candidates.append(Path(assembled))
+
+        # Deduplicate; remove longest paths first so a child file is gone
+        # before we (no-op) revisit its parent dir.
+        seen: set[Path] = set()
+        for path in sorted(set(candidates), key=lambda p: len(str(p)), reverse=True):
+            if path in seen or not is_under_tmp_root(path):
+                continue
+            seen.add(path)
+            try:
+                if path.is_dir():
+                    shutil.rmtree(path, ignore_errors=True)
+                elif path.exists():
+                    path.unlink()
+            except OSError as exc:  # pragma: no cover — best-effort cleanup
+                log.warning("Failed to remove chain artifact %s: %s", path, exc)
 
     # ------------------------------------------------------------------ report
 

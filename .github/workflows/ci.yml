@@ -1,0 +1,68 @@
+# CHIMERA CI.
+#
+# Design:
+#   * `test` is the HARD GATE. It runs the full pytest suite on a core
+#     `[dev]` install. Heavy optional deps (runtime/inspect/pyrit/avid) are
+#     deliberately NOT installed, so adapter/sandbox/benchmark tests that
+#     need them auto-skip (see conftest skipif guards). Python 3.13 must
+#     pass for a PR to be green; 3.14 runs as an early-warning lane and is
+#     allowed to fail (experimental).
+#   * `lint` (ruff + mypy) is ADVISORY for now: the repo carries known lint
+#     debt and several flagged rules are intentional for this codebase
+#     (Typer's `typer.Option()` defaults -> B008, gRPC CamelCase method
+#     names -> N802, deliberate ambiguous-unicode in the injection channels
+#     -> RUF001-003). Blocking on those would train contributors to ignore
+#     red CI. A follow-up will align the ruff config and promote this to a
+#     hard gate.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: tests (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.13"
+            experimental: false
+          - python: "3.14"
+            experimental: true
+    continue-on-error: ${{ matrix.experimental }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install (core + dev)
+        run: uv pip install --system -e ".[dev]"
+      - name: Run test suite
+        run: pytest -q
+
+  lint:
+    name: lint + types (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - name: Install (core + dev)
+        run: uv pip install --system -e ".[dev]"
+      - name: ruff
+        run: ruff check .
+      - name: mypy
+        run: mypy chimera

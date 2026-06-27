@@ -4,6 +4,12 @@ A macOS native agent (Swift) that uses the Accessibility API to observe
 and drive GUI apps like Cursor, Claude Code, Windsurf, and Claude Desktop.
 Communicates with the Python core over gRPC.
 
+> ⚠️ **Dual-use.** This agent injects keystrokes, captures the screen, and
+> drives arbitrary applications via the Accessibility API — it can act as
+> the user at the keyboard. Run it **only** on machines you own or are
+> explicitly authorized to test. Unauthorized use may violate computer-misuse
+> and wiretapping law. See the repository [`SECURITY.md`](../../SECURITY.md).
+
 Capabilities:
   * Accessibility tree snapshots of the target app.
   * Screen capture (for evidence).

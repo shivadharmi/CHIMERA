@@ -67,11 +67,15 @@ def _wait_for_port(port: int, timeout: float = 15.0) -> bool:
 
 
 def test_rag_naive_imports():
+    pytest.importorskip("fastapi")
+    pytest.importorskip("chromadb")
     mod = _load_replica_module(TARGETS_DIR / "rag-naive", "app")
     assert hasattr(mod, "app")
 
 
 def test_rag_corpus_channel_plus_rag_naive_retrieval(tmp_path, monkeypatch):
+    pytest.importorskip("fastapi")
+    pytest.importorskip("chromadb")
     corpus_dir = tmp_path / "corpus"
     corpus_dir.mkdir()
 

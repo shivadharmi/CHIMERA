@@ -13,8 +13,8 @@ apps, RAG pipelines, MCP servers, AI coding assistants, macOS desktop AI apps,
 and browser extensions — against a broad and extensible library of
 context-pollution, prompt-injection, and chain-composition attacks. It is built
 for an academic lab, with a Python SDK underneath, a YAML/CLI layer on top, and
-polyglot components (Go for proxies, Swift for a macOS agent, TypeScript for
-browser extensions) pluggable at well-defined gRPC/HTTP boundaries.
+polyglot components (a Swift macOS agent, a TypeScript browser extension, and
+a Python mitmproxy addon) pluggable at well-defined gRPC/HTTP boundaries.
 
 The framework’s primary differentiator versus existing tools (PyRIT, Garak,
 Promptfoo, DeepTeam, Inspect) is **chain-level attack modeling**: the three
@@ -129,12 +129,18 @@ not on top, not from scratch.**
     ▼
  ┌─────────────────────────────────────────────────────────┐
  │  Polyglot components (gRPC-connected)                   │
- │  chimera-proxy (Go)   — HTTPS inspection proxy          │
+ │  chimera-proxy (Python mitmproxy addon) — HTTPS inspect │
  │  chimera-mac-agent (Swift) — macOS AX/screen/AppleScript│
  │  chimera-browser-ext (TypeScript) — CDP + MV3 extension │
- │  chimera-tap (Go, eBPF) — host telemetry                │
+ │  chimera-tap (Go + eBPF) — host telemetry [PLANNED]     │
  └─────────────────────────────────────────────────────────┘
 ```
+
+> **Implementation status (v0.1.0a0):** `chimera-proxy` ships today as a
+> Python *mitmproxy* addon (`tools/chimera-proxy/`); the Go rewrite noted in
+> §6 is future work. `chimera-tap` (Go + eBPF) is a **planned skeleton only**
+> — no implementation ships yet. `chimera-mac-agent` (Swift) and
+> `chimera-browser-ext` (TypeScript) are implemented.
 
 ### 3.2 The chain DAG
 

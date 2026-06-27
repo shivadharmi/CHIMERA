@@ -1,5 +1,17 @@
 // KeystrokeInjector.swift — Phase 3 keystroke-injection capability.
 //
+// ⚠️  DUAL-USE WARNING ──────────────────────────────────────────────
+// This file synthesizes keyboard events (CGEventPost) and focuses
+// arbitrary applications. Combined with the Accessibility TCC grant the
+// agent requires, it can drive any app on the machine — type into a
+// terminal, a password field, an IDE, or a chat app — i.e. it can
+// impersonate the user at the keyboard. That is exactly what makes it
+// useful for red-teaming AI desktop apps, and exactly what makes it
+// dangerous. Run this agent ONLY on machines you own or are explicitly
+// authorized to test. Unauthorized use may violate computer-misuse and
+// wiretapping law. See the repo SECURITY.md.
+// ───────────────────────────────────────────────────────────────────
+//
 // Posts keyboard events via CoreGraphics (`CGEventPost`) so the mac-
 // agent only needs the Accessibility TCC grant — no per-target
 // Automation prompts, unlike AppleScript `System Events to keystroke`.

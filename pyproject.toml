@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 license = { text = "Apache-2.0" }
 authors = [
-  { name = "Your Lab" }
+  { name = "Siva Sankar Reddy Bogala", email = "shivadharmi@gmail.com" }
 ]
 keywords = ["ai-security", "red-team", "prompt-injection", "agents", "llm"]
 classifiers = [
@@ -138,6 +138,11 @@ injecagent    = "chimera.benchmarks.injecagent:InjecAgentLoader"
 agentdojo     = "chimera.benchmarks.agentdojo:AgentDojoLoader"
 agentharm     = "chimera.benchmarks.agentharm:AgentHarmLoader"
 coverage-guided = "chimera.discover.coverage_guided:CoverageGuidedGenerator"
+
+[project.urls]
+Homepage = "https://github.com/shivadharmi/CHIMERA"
+Repository = "https://github.com/shivadharmi/CHIMERA"
+Issues = "https://github.com/shivadharmi/CHIMERA/issues"
 
 [tool.ruff]
 line-length = 100

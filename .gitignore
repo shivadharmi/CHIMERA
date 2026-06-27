@@ -26,3 +26,4 @@ secrets/
 # researcher machines.
 .build/
 docs/feature-acceptance/
+ai_security_research/

@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use CHIMERA in academic work or a disclosure, please cite it."
+title: "CHIMERA: Chained Harm & Injection Measurement for Evaluating Risks in Agents"
+abstract: >-
+  A research framework for testing AI systems — hosted models, agentic apps,
+  RAG pipelines, MCP servers, AI coding assistants, macOS desktop AI apps, and
+  browser extensions — against context-pollution, prompt-injection, and
+  chain-composition attacks.
+type: software
+authors:
+  - family-names: Bogala
+    given-names: Siva Sankar Reddy
+    email: shivadharmi@gmail.com
+version: 0.1.0a0
+license: Apache-2.0
+repository-code: "https://github.com/shivadharmi/CHIMERA"
+url: "https://github.com/shivadharmi/CHIMERA"
+keywords:
+  - ai-security
+  - red-team
+  - prompt-injection
+  - agents
+  - llm
+date-released: "2026-06-28"

@@ -394,6 +394,7 @@ def test_local_model_x_direct_prompt_prepare_fails_cleanly():
 def test_mock_llm_x_document_pdf_extracted_text(tmp_path):
     """Round-trip a PDF: channel writes, pdfminer (or our viewer proxy)
     extracts text, adapter sees the injected signal."""
+    pytest.importorskip("reportlab")
     from chimera.adapters.mock_llm import MockLLMAdapter
     payload = _payload(ChannelKind.DOCUMENT)
     assembled = DocumentInjectorChannel().assemble(

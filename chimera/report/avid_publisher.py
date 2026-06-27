@@ -93,6 +93,10 @@ class AVIDPublisher(AVIDReporter):
         results = self._load_results(report_path)
         out_path = run_path / "avid-publisher.json"
         records = [self._to_avid_record(r) for r in results]
+        if getattr(self, "_redact", True):
+            from chimera.report.redaction import redact_obj
+
+            records = redact_obj(records)
         with out_path.open("w", encoding="utf-8") as f:
             json.dump(records, f, indent=2, default=str)
 

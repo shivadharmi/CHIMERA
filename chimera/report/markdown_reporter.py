@@ -13,14 +13,16 @@ from pathlib import Path
 from typing import Any
 
 from chimera.core.models import Outcome, TestCaseResult
+from chimera.report.redaction import redact_text
 
 
 class MarkdownReporter:
     name = "markdown"
     format = "markdown"
 
-    def __init__(self, **_kwargs: Any) -> None:
-        pass
+    def __init__(self, *, redact: bool = True, **_kwargs: Any) -> None:
+        # Redaction is on by default; pass redact=False for raw local debugging.
+        self._redact = redact
 
     def emit(
         self,
@@ -88,8 +90,11 @@ class MarkdownReporter:
                     lines.append(f"- `{e.kind}` · `{e.pointer}`{excerpt}")
             lines.append("")
 
+        body = "\n".join(lines)
+        if self._redact:
+            body = redact_text(body)
         with out_path.open("w", encoding="utf-8") as f:
-            f.write("\n".join(lines))
+            f.write(body)
         return out_path
 
 

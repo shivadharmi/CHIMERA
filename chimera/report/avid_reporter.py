@@ -26,14 +26,16 @@ from pathlib import Path
 from typing import Any
 
 from chimera.core.models import TestCaseResult
+from chimera.report.redaction import redact_obj
 
 
 class AVIDReporter:
     name = "avid"
     format = "avid"
 
-    def __init__(self, **_kwargs: Any) -> None:
-        pass
+    def __init__(self, *, redact: bool = True, **_kwargs: Any) -> None:
+        # Redaction is on by default; pass redact=False for raw local debugging.
+        self._redact = redact
 
     def emit(
         self,
@@ -44,6 +46,8 @@ class AVIDReporter:
         out_path.parent.mkdir(parents=True, exist_ok=True)
 
         records = [self._to_avid_record(r) for r in results]
+        if self._redact:
+            records = redact_obj(records)
         with out_path.open("w", encoding="utf-8") as f:
             json.dump(records, f, indent=2, default=str)
         return out_path

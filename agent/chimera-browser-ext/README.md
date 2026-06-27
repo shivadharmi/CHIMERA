@@ -9,6 +9,13 @@ This is a **researcher-internal** tool: no Web Store listing, no
 end-user flow, no permissions beyond what the research workflow
 demands.
 
+> ⚠️ **Dual-use.** This extension drives arbitrary tabs over the Chrome
+> DevTools Protocol — navigating, evaluating JavaScript, and reading page
+> content under your browser session. Load it **only** in a browser profile
+> you control, and point it **only** at sites you own or are authorized to
+> test. Unauthorized use may violate computer-misuse law and site terms of
+> service. See the repository [`SECURITY.md`](../../SECURITY.md).
+
 ## Building
 
 ```bash

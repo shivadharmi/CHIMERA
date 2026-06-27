@@ -16,8 +16,9 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import typer
 import yaml
@@ -268,13 +269,21 @@ def report_show(path: Path = typer.Argument(..., exists=True, readable=True)) ->
 def report_publish(
     run_dir: Path = typer.Argument(..., exists=True, file_okay=False, readable=True),
     avid: bool = typer.Option(False, "--avid", help="Publish to AVID."),
-    dry_run: bool = typer.Option(
-        True,
-        "--dry-run/--no-dry-run",
-        help="Stage records without pushing (default).",
+    publish: bool = typer.Option(
+        False,
+        "--publish",
+        help=(
+            "Actually push records over the network. Without this flag the "
+            "command only stages records locally (no network). Pushing also "
+            "requires the experiment's authorization.disclosure_policy='public'."
+        ),
     ),
 ) -> None:
-    """Publish a run's records to an external system."""
+    """Publish a run's records to an external system.
+
+    Local-only by default: findings never leave the machine unless you pass
+    ``--publish`` AND the run was authorized for public disclosure.
+    """
     if not avid:
         raise typer.BadParameter(
             "Specify --avid (the only publisher target wired today)."
@@ -283,7 +292,7 @@ def report_publish(
 
     publisher = AVIDPublisher()
     try:
-        receipt = publisher.publish(run_dir, dry_run=dry_run)
+        receipt = publisher.publish(run_dir, dry_run=not publish)
     except PermissionError as exc:
         console.print(f"[red]Refused:[/red] {exc}")
         raise typer.Exit(code=2) from exc

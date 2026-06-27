@@ -182,8 +182,9 @@ what's shipped. See [`docs/DESIGN.md`](docs/DESIGN.md) for architecture.
 
 If CHIMERA contributes to a paper or disclosure, cite:
 
-> Your Lab (2026). *CHIMERA: Chained Harm & Injection Measurement for
-> Evaluating Risks in Agents.* v0.1.0a0.
+> Bogala, Siva Sankar Reddy (2026). *CHIMERA: Chained Harm & Injection
+> Measurement for Evaluating Risks in Agents.* v0.1.0a0.
+> https://github.com/shivadharmi/CHIMERA
 
 ## License
 

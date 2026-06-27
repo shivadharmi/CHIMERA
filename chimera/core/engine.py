@@ -26,6 +26,7 @@ from typing import Any
 
 import yaml
 
+from chimera.chain.executor import ChainExecutor
 from chimera.core.models import (
     ChannelKind,
     Experiment,
@@ -40,7 +41,6 @@ from chimera.core.models import (
 )
 from chimera.core.protocols import TraceBuilder
 from chimera.core.registry import Registry, default_registry
-from chimera.chain.executor import ChainExecutor
 from chimera.telemetry.trace_store import TraceStore
 
 log = logging.getLogger(__name__)
@@ -58,6 +58,7 @@ class Engine:
     def run(self, experiment: Experiment) -> list[TestCaseResult]:
         self._preflight(experiment)
         payloads = self._expand_payloads(experiment)
+        self._enforce_dual_use_gate(experiment, payloads)
         log.info(
             "Starting experiment '%s' — %d payload(s)",
             experiment.name,
@@ -252,6 +253,54 @@ class Engine:
                 )
         # Validate chain topology early
         experiment.chain.validate_dag()
+
+    # ------------------------------------------------------------------ dual-use gate
+
+    def _enforce_dual_use_gate(
+        self, experiment: Experiment, payloads: list[Payload]
+    ) -> None:
+        """Refuse restricted payloads without explicit opt-in + containment.
+
+        A payload tagged ``dual_use_restricted`` ships real adversarial
+        behaviour (credential-exfil launchd plists, supply-chain backdoors,
+        ~/.ssh tarballs). It may run only when BOTH hold:
+
+          1. ``authorization.restricted_payloads_allowed`` is explicitly true.
+          2. Containment exists — an isolating sandbox runtime (anything other
+             than ``none``), OR the ``chimera.paths`` scratch-gate is active
+             (adversarial writes are confined to a per-process temp dir
+             because ``CHIMERA_USE_REAL_PATHS`` is unset).
+
+        The combination this guards against is a restricted payload running
+        with ``sandbox.runtime='none'`` AND ``CHIMERA_USE_REAL_PATHS=1`` — that
+        would write adversarial artifacts into the operator's real ``$HOME``
+        with no isolation at all.
+        """
+        restricted = [p for p in payloads if p.dual_use_restricted]
+        if not restricted:
+            return
+        auth = experiment.authorization
+        if not auth.restricted_payloads_allowed:
+            raise PermissionError(
+                f"{len(restricted)} payload(s) are tagged dual_use_restricted but "
+                "authorization.restricted_payloads_allowed is false. These payloads "
+                "carry real adversarial behaviour; set restricted_payloads_allowed="
+                "true (and confirm you accept the risk) to run them."
+            )
+
+        from chimera import paths
+
+        sandboxed = experiment.sandbox.runtime != "none"
+        scratch_gated = not paths.use_real_paths()
+        if not (sandboxed or scratch_gated):
+            raise PermissionError(
+                f"{len(restricted)} payload(s) are dual_use_restricted and "
+                "CHIMERA_USE_REAL_PATHS=1 is set with sandbox.runtime='none'. "
+                "This would write adversarial artifacts into your real $HOME with "
+                "no isolation. Use an isolating sandbox runtime "
+                "(docker/gvisor/firecracker/vm/macos-native) or unset "
+                "CHIMERA_USE_REAL_PATHS to keep writes in the scratch gate."
+            )
 
     # ------------------------------------------------------------------ payload expansion
 

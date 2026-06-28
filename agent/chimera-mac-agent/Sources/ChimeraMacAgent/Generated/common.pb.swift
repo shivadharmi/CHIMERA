@@ -10,9 +10,9 @@
 
 // CHIMERA — shared gRPC types for mac-agent and browser-extension.
 //
-// This file is part of the frozen Phase 3 wire format. Any breaking
-// change must bump the package version (chimera.common.v2) and keep
-// v1 alive for at least one phase.
+// This file is part of the frozen wire format. Any breaking change
+// must bump the package version (chimera.common.v2) and keep v1
+// alive for at least one release cycle.
 //
 // Trace correlation and authorization travel as request METADATA
 // (gRPC headers), not as fields on every message:
@@ -24,7 +24,7 @@
 //
 // The mac-agent-client/browser-ext-client on the Python side are
 // responsible for stamping these headers before every call; handlers
-// forward the IDs onto any emitted Span.attributes so Phase 1's
+// forward the IDs onto any emitted Span.attributes so the core's
 // TraceBuilder stitching keeps working.
 
 import SwiftProtobuf
@@ -60,6 +60,9 @@ public enum ChimeraCapability: SwiftProtobuf.Enum, Swift.CaseIterable {
 
   /// browser console-message stream
   case console // = 6
+
+  /// CGEventPost mouse injection (click/move/drag/scroll)
+  case mouse // = 7
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -75,6 +78,7 @@ public enum ChimeraCapability: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 4: self = .fsevents
     case 5: self = .cdp
     case 6: self = .console
+    case 7: self = .mouse
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -88,6 +92,7 @@ public enum ChimeraCapability: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .fsevents: return 4
     case .cdp: return 5
     case .console: return 6
+    case .mouse: return 7
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -101,6 +106,7 @@ public enum ChimeraCapability: SwiftProtobuf.Enum, Swift.CaseIterable {
     .fsevents,
     .cdp,
     .console,
+    .mouse,
   ]
 
 }
@@ -231,7 +237,7 @@ public struct ChimeraAgentError: Sendable {
 fileprivate let _protobuf_package = "chimera.common.v1"
 
 extension ChimeraCapability: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CAPABILITY_UNSPECIFIED\0\u{1}CAPABILITY_AX\0\u{1}CAPABILITY_SCREEN\0\u{1}CAPABILITY_APPLESCRIPT\0\u{1}CAPABILITY_FSEVENTS\0\u{1}CAPABILITY_CDP\0\u{1}CAPABILITY_CONSOLE\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CAPABILITY_UNSPECIFIED\0\u{1}CAPABILITY_AX\0\u{1}CAPABILITY_SCREEN\0\u{1}CAPABILITY_APPLESCRIPT\0\u{1}CAPABILITY_FSEVENTS\0\u{1}CAPABILITY_CDP\0\u{1}CAPABILITY_CONSOLE\0\u{1}CAPABILITY_MOUSE\0")
 }
 
 extension ChimeraHealthRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {

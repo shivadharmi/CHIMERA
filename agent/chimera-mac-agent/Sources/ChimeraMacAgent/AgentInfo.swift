@@ -38,5 +38,6 @@ enum AgentInfo {
         .screen,        // work item 4
         .applescript,   // work item 5
         .fsevents,      // work item 6
+        .mouse,         // computer-use: CGEventPost mouse injection
     ]
 }

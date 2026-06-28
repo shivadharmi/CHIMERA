@@ -71,4 +71,11 @@ struct MacAgentService: ChimeraMacAgent.SimpleServiceProtocol {
     ) async throws -> ChimeraInjectKeystrokesResponse {
         return try KeystrokeInjector.inject(request: request)
     }
+
+    func injectMouse(
+        request: ChimeraInjectMouseRequest,
+        context _: GRPCCore.ServerContext
+    ) async throws -> ChimeraInjectMouseResponse {
+        return try MouseInjector.inject(request: request)
+    }
 }

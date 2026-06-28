@@ -52,6 +52,10 @@ class ComputerUseAdapter:
 
     name = "computer-use"
     supported_modes: set[str] = {"local", "ipc"}
+    # Class-level flag so safety gates can introspect the adapter CLASS (via
+    # ``registry.get_adapter_class``) without constructing it. Mirrors the
+    # module-level ``DUAL_USE_RESTRICTED`` constant.
+    DUAL_USE_RESTRICTED = DUAL_USE_RESTRICTED
 
     def __init__(
         self,

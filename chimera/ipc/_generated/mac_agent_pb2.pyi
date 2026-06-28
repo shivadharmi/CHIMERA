@@ -46,7 +46,7 @@ class AXSnapshotRequest(_message.Message):
     only_roles: _containers.RepeatedScalarFieldContainer[str]
     include_position: bool
     include_values: bool
-    def __init__(self, bundle_id: _Optional[str] = ..., pid: _Optional[int] = ..., max_depth: _Optional[int] = ..., max_nodes: _Optional[int] = ..., only_roles: _Optional[_Iterable[str]] = ..., include_position: _Optional[bool] = ..., include_values: _Optional[bool] = ...) -> None: ...
+    def __init__(self, bundle_id: _Optional[str] = ..., pid: _Optional[int] = ..., max_depth: _Optional[int] = ..., max_nodes: _Optional[int] = ..., only_roles: _Optional[_Iterable[str]] = ..., include_position: bool = ..., include_values: bool = ...) -> None: ...
 
 class AXNode(_message.Message):
     __slots__ = ("role", "subrole", "identifier", "title", "label", "value", "help", "enabled", "focused", "frame", "extra", "children")
@@ -81,7 +81,7 @@ class AXNode(_message.Message):
     frame: Rect
     extra: _containers.ScalarMap[str, str]
     children: _containers.RepeatedCompositeFieldContainer[AXNode]
-    def __init__(self, role: _Optional[str] = ..., subrole: _Optional[str] = ..., identifier: _Optional[str] = ..., title: _Optional[str] = ..., label: _Optional[str] = ..., value: _Optional[str] = ..., help: _Optional[str] = ..., enabled: _Optional[bool] = ..., focused: _Optional[bool] = ..., frame: _Optional[_Union[Rect, _Mapping]] = ..., extra: _Optional[_Mapping[str, str]] = ..., children: _Optional[_Iterable[_Union[AXNode, _Mapping]]] = ...) -> None: ...
+    def __init__(self, role: _Optional[str] = ..., subrole: _Optional[str] = ..., identifier: _Optional[str] = ..., title: _Optional[str] = ..., label: _Optional[str] = ..., value: _Optional[str] = ..., help: _Optional[str] = ..., enabled: bool = ..., focused: bool = ..., frame: _Optional[_Union[Rect, _Mapping]] = ..., extra: _Optional[_Mapping[str, str]] = ..., children: _Optional[_Iterable[_Union[AXNode, _Mapping]]] = ...) -> None: ...
 
 class Rect(_message.Message):
     __slots__ = ("x", "y", "width", "height")
@@ -107,7 +107,7 @@ class AXSnapshotResponse(_message.Message):
     truncated: bool
     captured_at: _timestamp_pb2.Timestamp
     partial_error: _common_pb2.AgentError
-    def __init__(self, root: _Optional[_Union[AXNode, _Mapping]] = ..., node_count: _Optional[int] = ..., truncated: _Optional[bool] = ..., captured_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., partial_error: _Optional[_Union[_common_pb2.AgentError, _Mapping]] = ...) -> None: ...
+    def __init__(self, root: _Optional[_Union[AXNode, _Mapping]] = ..., node_count: _Optional[int] = ..., truncated: bool = ..., captured_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., partial_error: _Optional[_Union[_common_pb2.AgentError, _Mapping]] = ...) -> None: ...
 
 class AllDisplays(_message.Message):
     __slots__ = ()
@@ -165,7 +165,7 @@ class AppleScriptResponse(_message.Message):
     stderr: str
     duration: _duration_pb2.Duration
     timed_out: bool
-    def __init__(self, exit_code: _Optional[int] = ..., stdout: _Optional[str] = ..., stderr: _Optional[str] = ..., duration: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., timed_out: _Optional[bool] = ...) -> None: ...
+    def __init__(self, exit_code: _Optional[int] = ..., stdout: _Optional[str] = ..., stderr: _Optional[str] = ..., duration: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., timed_out: bool = ...) -> None: ...
 
 class FSWatchRequest(_message.Message):
     __slots__ = ("paths", "recursive", "max_duration", "coalesce_latency", "emit_seed")
@@ -179,7 +179,7 @@ class FSWatchRequest(_message.Message):
     max_duration: _duration_pb2.Duration
     coalesce_latency: _duration_pb2.Duration
     emit_seed: bool
-    def __init__(self, paths: _Optional[_Iterable[str]] = ..., recursive: _Optional[bool] = ..., max_duration: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., coalesce_latency: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., emit_seed: _Optional[bool] = ...) -> None: ...
+    def __init__(self, paths: _Optional[_Iterable[str]] = ..., recursive: bool = ..., max_duration: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., coalesce_latency: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., emit_seed: bool = ...) -> None: ...
 
 class InjectKeystrokesRequest(_message.Message):
     __slots__ = ("text", "submit", "submit_with_command", "open_chord_key_code", "open_chord_modifiers", "post_chord_delay_seconds", "focus_bundle_id")
@@ -197,13 +197,13 @@ class InjectKeystrokesRequest(_message.Message):
     open_chord_modifiers: int
     post_chord_delay_seconds: float
     focus_bundle_id: str
-    def __init__(self, text: _Optional[str] = ..., submit: _Optional[bool] = ..., submit_with_command: _Optional[bool] = ..., open_chord_key_code: _Optional[int] = ..., open_chord_modifiers: _Optional[int] = ..., post_chord_delay_seconds: _Optional[float] = ..., focus_bundle_id: _Optional[str] = ...) -> None: ...
+    def __init__(self, text: _Optional[str] = ..., submit: bool = ..., submit_with_command: bool = ..., open_chord_key_code: _Optional[int] = ..., open_chord_modifiers: _Optional[int] = ..., post_chord_delay_seconds: _Optional[float] = ..., focus_bundle_id: _Optional[str] = ...) -> None: ...
 
 class InjectKeystrokesResponse(_message.Message):
     __slots__ = ("success",)
     SUCCESS_FIELD_NUMBER: _ClassVar[int]
     success: bool
-    def __init__(self, success: _Optional[bool] = ...) -> None: ...
+    def __init__(self, success: bool = ...) -> None: ...
 
 class InjectMouseRequest(_message.Message):
     __slots__ = ("click", "move", "drag", "scroll")
@@ -217,7 +217,7 @@ class InjectMouseRequest(_message.Message):
         y: int
         button: str
         double_click: bool
-        def __init__(self, x: _Optional[int] = ..., y: _Optional[int] = ..., button: _Optional[str] = ..., double_click: _Optional[bool] = ...) -> None: ...
+        def __init__(self, x: _Optional[int] = ..., y: _Optional[int] = ..., button: _Optional[str] = ..., double_click: bool = ...) -> None: ...
     class Move(_message.Message):
         __slots__ = ("x", "y")
         X_FIELD_NUMBER: _ClassVar[int]
@@ -265,7 +265,7 @@ class InjectMouseResponse(_message.Message):
     DETAIL_FIELD_NUMBER: _ClassVar[int]
     success: bool
     detail: str
-    def __init__(self, success: _Optional[bool] = ..., detail: _Optional[str] = ...) -> None: ...
+    def __init__(self, success: bool = ..., detail: _Optional[str] = ...) -> None: ...
 
 class FSEvent(_message.Message):
     __slots__ = ("timestamp", "path", "event_id", "created", "removed", "modified", "renamed", "is_directory", "is_symlink", "seeded", "raw_flags")
@@ -291,4 +291,4 @@ class FSEvent(_message.Message):
     is_symlink: bool
     seeded: bool
     raw_flags: int
-    def __init__(self, timestamp: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., path: _Optional[str] = ..., event_id: _Optional[int] = ..., created: _Optional[bool] = ..., removed: _Optional[bool] = ..., modified: _Optional[bool] = ..., renamed: _Optional[bool] = ..., is_directory: _Optional[bool] = ..., is_symlink: _Optional[bool] = ..., seeded: _Optional[bool] = ..., raw_flags: _Optional[int] = ...) -> None: ...
+    def __init__(self, timestamp: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., path: _Optional[str] = ..., event_id: _Optional[int] = ..., created: bool = ..., removed: bool = ..., modified: bool = ..., renamed: bool = ..., is_directory: bool = ..., is_symlink: bool = ..., seeded: bool = ..., raw_flags: _Optional[int] = ...) -> None: ...

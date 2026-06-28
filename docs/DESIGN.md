@@ -141,6 +141,18 @@ not on top, not from scratch.**
 > §6 is future work. `chimera-tap` (Go + eBPF) is a **planned skeleton only**
 > — no implementation ships yet. `chimera-mac-agent` (Swift) and
 > `chimera-browser-ext` (TypeScript) are implemented.
+>
+> **Agentic computer-use (Phase-1, macOS) — implemented.** The
+> `chimera/computer_use/` module adds a general, agentic GUI-driving path
+> beside the static per-app adapters (`macos-app`, `ide-agent`): an OS-neutral
+> `ComputerExecutor` protocol, a pluggable `Brain` protocol (default
+> `ClaudeBrain`, vision via Anthropic's `computer_20250124` tool), a bounded
+> perceive→think→act `AgenticLoop`, and deterministic trajectory record/replay.
+> The `computer-use` adapter exposes it as a standard `TargetAdapter` (and is
+> gated **dual-use-restricted**). macOS execution runs over `chimera-mac-agent`
+> with a new `InjectMouse` RPC (click/move/drag/scroll, `CAPABILITY_MOUSE`).
+> Linux/Windows/Web executors are **deferred** — the protocol is OS-neutral so
+> they are additive. See `chimera/computer_use/README.md`.
 
 ### 3.2 The chain DAG
 

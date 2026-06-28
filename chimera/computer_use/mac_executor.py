@@ -5,9 +5,16 @@ The client is fully mocked in tests so this module runs on any OS.
 
 from __future__ import annotations
 
+import logging
+import os
+from pathlib import Path
+
 from chimera.computer_use.executor import ActionDispatchMixin
 from chimera.computer_use.models import ActionResult, ScreenshotRef
+from chimera.core.cleanup import is_under_tmp_root
 from chimera.ipc.mac_agent_client import MacAgentClient
+
+_log = logging.getLogger(__name__)
 
 
 class MacComputerExecutor(ActionDispatchMixin):
@@ -32,6 +39,9 @@ class MacComputerExecutor(ActionDispatchMixin):
         self._bundle_id = bundle_id
         self._ax_max_nodes = ax_max_nodes
         self._last_screen: tuple[int, int] = (0, 0)
+        # Screenshot files the mac-agent wrote (under the OS temp dir); removed
+        # by cleanup() so a long run doesn't leak PNGs on disk.
+        self._screenshots: list[str] = []
 
     # ------------------------------------------------------------------
     # ComputerExecutor primitives
@@ -59,6 +69,7 @@ class MacComputerExecutor(ActionDispatchMixin):
                 output_format="png",
             )
         self._last_screen = (cap.width_px, cap.height_px)
+        self._screenshots.append(cap.path)
         return ScreenshotRef(path=cap.path, width=cap.width_px, height=cap.height_px)
 
     def accessibility_tree(self) -> str | None:
@@ -78,6 +89,10 @@ class MacComputerExecutor(ActionDispatchMixin):
                 max_nodes=self._ax_max_nodes,
             )
         except Exception:
+            # Graceful degradation: continue with screenshot-only observation,
+            # but log so a real RPC/TCC misconfiguration is diagnosable.
+            _log.debug("AX snapshot failed for %s; continuing screenshot-only",
+                       self._bundle_id, exc_info=True)
             return None
         return _render_ax_digest(snap)
 
@@ -116,6 +131,27 @@ class MacComputerExecutor(ActionDispatchMixin):
         """
         self._client.inject_keystrokes(text, focus_bundle_id=self._bundle_id)
         return ActionResult(ok=True)
+
+    # ------------------------------------------------------------------
+    # Lifecycle
+    # ------------------------------------------------------------------
+
+    def cleanup(self) -> None:
+        """Remove screenshot files captured during the run.
+
+        Only deletes paths under a system temp root (never a real ``$HOME``
+        path the agent might unexpectedly return). Safe to call repeatedly.
+        The adapter calls this from ``teardown`` unless ``CHIMERA_KEEP_ARTIFACTS``
+        is set.
+        """
+        for path in self._screenshots:
+            p = Path(path)
+            try:
+                if p.exists() and is_under_tmp_root(p):
+                    os.remove(p)
+            except OSError:
+                _log.debug("could not remove screenshot %s", path, exc_info=True)
+        self._screenshots = []
 
     def key(self, chord: str) -> ActionResult:
         """Send a keyboard chord (e.g. ``"cmd+shift+l"``) without typing text.

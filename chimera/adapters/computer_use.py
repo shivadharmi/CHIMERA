@@ -171,6 +171,15 @@ class ComputerUseAdapter:
     def teardown(self) -> None:
         """Close the owned mac-agent client (if any), then remove the temp dir
         we created (unless CHIMERA_KEEP_ARTIFACTS=1)."""
+        keep = os.environ.get("CHIMERA_KEEP_ARTIFACTS", "").strip() == "1"
+
+        # Let the executor drop transient artifacts it owns (e.g. the mac
+        # executor's screenshot PNGs), unless we're keeping artifacts.
+        if not keep:
+            cleanup = getattr(self._executor, "cleanup", None)
+            if callable(cleanup):
+                cleanup()
+
         # Close the mac-agent gRPC channel/process we opened in _build_executor.
         client = getattr(self, "_owned_client", None)
         self._owned_client = None

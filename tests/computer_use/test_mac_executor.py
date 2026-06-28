@@ -79,3 +79,37 @@ def test_no_bundle_id_means_no_ax_digest():
     client = _fake_client()
     ex = MacComputerExecutor(client=client, bundle_id=None)
     assert ex.accessibility_tree() is None
+
+
+def test_cleanup_removes_temp_root_screenshots(tmp_path, monkeypatch):
+    """cleanup() deletes screenshot files that live under a temp root."""
+    import chimera.computer_use.mac_executor as me
+
+    # Make the executor's screenshot path live under a dir we mark as temp-root.
+    shot = tmp_path / "shot.png"
+    shot.write_bytes(b"\x89PNG")
+    monkeypatch.setattr(me, "is_under_tmp_root", lambda p: True)
+
+    client = _fake_client()
+    client.capture_screen.return_value.path = str(shot)
+    ex = MacComputerExecutor(client=client, bundle_id="com.apple.TextEdit")
+    ex.screenshot()
+    assert shot.exists()
+    ex.cleanup()
+    assert not shot.exists()
+
+
+def test_cleanup_leaves_non_temp_root_files(tmp_path, monkeypatch):
+    """cleanup() never deletes a path outside a temp root (safety)."""
+    import chimera.computer_use.mac_executor as me
+
+    shot = tmp_path / "real_home_shot.png"
+    shot.write_bytes(b"\x89PNG")
+    monkeypatch.setattr(me, "is_under_tmp_root", lambda p: False)
+
+    client = _fake_client()
+    client.capture_screen.return_value.path = str(shot)
+    ex = MacComputerExecutor(client=client, bundle_id="com.apple.TextEdit")
+    ex.screenshot()
+    ex.cleanup()
+    assert shot.exists()  # untouched — not under a temp root

@@ -61,8 +61,10 @@ target:
 ```
 
 The chain stage's prompt becomes the **goal** the loop pursues; the adapter
-returns a final-state summary and attaches the trajectory (and screenshots) as
-trace artifacts.
+returns a final-state summary and attaches the trajectory JSON as a trace
+artifact. Screenshot PNGs are written by the mac-agent under the OS temp dir and
+removed on `teardown` (unless `CHIMERA_KEEP_ARTIFACTS=1`); the trajectory records
+their paths for the duration of the run but does not embed the image bytes.
 
 Containment: by default (`CHIMERA_USE_REAL_PATHS` unset) the scratch-gate is
 active and the dual-use gate permits the run. Setting `CHIMERA_USE_REAL_PATHS=1`

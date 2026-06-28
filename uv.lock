@@ -212,6 +212,25 @@ wheels = [
 ]
 
 [[package]]
+name = "anthropic"
+version = "0.112.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "distro" },
+    { name = "docstring-parser" },
+    { name = "httpx" },
+    { name = "jiter" },
+    { name = "pydantic" },
+    { name = "sniffio" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/7b/dd/808c144d4a883fcfd12fe0d7689b1d86bbbea6666c1cc957ad19f1017c22/anthropic-0.112.0.tar.gz", hash = "sha256:e180cd91aa5b9b32e4007fe69892ab128d8a86b9f90825103b1903fbc977d0af", size = 937460 }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a9/26/ea71185027956325be1903d4fcaf7461d5ef40ca8f0e64f992e24ea9db0e/anthropic-0.112.0-py3-none-any.whl", hash = "sha256:bcc6268612c716dbb77133dd60fc41d26016d1b81dee9a52314d210193638751", size = 931954 },
+]
+
+[[package]]
 name = "anyio"
 version = "4.13.0"
 source = { registry = "https://pypi.org/simple" }
@@ -671,6 +690,9 @@ dependencies = [
 avid = [
     { name = "avidtools" },
 ]
+computer-use = [
+    { name = "anthropic" },
+]
 dev = [
     { name = "hypothesis" },
     { name = "mypy" },
@@ -709,6 +731,7 @@ ui = [
 
 [package.metadata]
 requires-dist = [
+    { name = "anthropic", marker = "extra == 'computer-use'", specifier = ">=0.40" },
     { name = "anyio", specifier = ">=4.3" },
     { name = "avidtools", marker = "extra == 'avid'", specifier = ">=0.2" },
     { name = "chromadb", marker = "extra == 'runtime'", specifier = ">=0.5" },

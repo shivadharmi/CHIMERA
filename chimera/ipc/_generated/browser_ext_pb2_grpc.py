@@ -6,7 +6,7 @@ import warnings
 from . import browser_ext_pb2 as browser__ext__pb2
 from . import common_pb2 as common__pb2
 
-GRPC_GENERATED_VERSION = '1.80.0'
+GRPC_GENERATED_VERSION = '1.81.1'
 GRPC_VERSION = grpc.__version__
 _version_not_supported = False
 
@@ -26,7 +26,7 @@ if _version_not_supported:
     )
 
 
-class BrowserExtStub(object):
+class BrowserExtStub:
     """Missing associated documentation comment in .proto file."""
 
     def __init__(self, channel):
@@ -72,7 +72,7 @@ class BrowserExtStub(object):
                 _registered_method=True)
 
 
-class BrowserExtServicer(object):
+class BrowserExtServicer:
     """Missing associated documentation comment in .proto file."""
 
     def Health(self, request, context):
@@ -178,7 +178,7 @@ def add_BrowserExtServicer_to_server(servicer, server):
 
 
  # This class is part of an EXPERIMENTAL API.
-class BrowserExt(object):
+class BrowserExt:
     """Missing associated documentation comment in .proto file."""
 
     @staticmethod

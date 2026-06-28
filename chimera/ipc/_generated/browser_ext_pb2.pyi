@@ -74,7 +74,7 @@ class NavigateResponse(_message.Message):
     response_status: int
     completed_at: _timestamp_pb2.Timestamp
     timed_out: bool
-    def __init__(self, final_url: _Optional[str] = ..., response_status: _Optional[int] = ..., completed_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., timed_out: bool = ...) -> None: ...
+    def __init__(self, final_url: _Optional[str] = ..., response_status: _Optional[int] = ..., completed_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., timed_out: _Optional[bool] = ...) -> None: ...
 
 class EvaluateRequest(_message.Message):
     __slots__ = ("target_id", "expression", "return_by_value", "await_promise", "timeout", "world_name")
@@ -90,7 +90,7 @@ class EvaluateRequest(_message.Message):
     await_promise: bool
     timeout: _duration_pb2.Duration
     world_name: str
-    def __init__(self, target_id: _Optional[str] = ..., expression: _Optional[str] = ..., return_by_value: bool = ..., await_promise: bool = ..., timeout: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., world_name: _Optional[str] = ...) -> None: ...
+    def __init__(self, target_id: _Optional[str] = ..., expression: _Optional[str] = ..., return_by_value: _Optional[bool] = ..., await_promise: _Optional[bool] = ..., timeout: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., world_name: _Optional[str] = ...) -> None: ...
 
 class EvaluateResponse(_message.Message):
     __slots__ = ("value", "object_id", "thrown", "exception_text", "exception_stack", "partial_error")
@@ -106,7 +106,7 @@ class EvaluateResponse(_message.Message):
     exception_text: str
     exception_stack: _containers.RepeatedScalarFieldContainer[str]
     partial_error: _common_pb2.AgentError
-    def __init__(self, value: _Optional[_Union[_struct_pb2.Value, _Mapping]] = ..., object_id: _Optional[str] = ..., thrown: bool = ..., exception_text: _Optional[str] = ..., exception_stack: _Optional[_Iterable[str]] = ..., partial_error: _Optional[_Union[_common_pb2.AgentError, _Mapping]] = ...) -> None: ...
+    def __init__(self, value: _Optional[_Union[_struct_pb2.Value, _Mapping]] = ..., object_id: _Optional[str] = ..., thrown: _Optional[bool] = ..., exception_text: _Optional[str] = ..., exception_stack: _Optional[_Iterable[str]] = ..., partial_error: _Optional[_Union[_common_pb2.AgentError, _Mapping]] = ...) -> None: ...
 
 class QuerySelectorRequest(_message.Message):
     __slots__ = ("target_id", "selector", "main_frame_only")
@@ -116,7 +116,7 @@ class QuerySelectorRequest(_message.Message):
     target_id: str
     selector: str
     main_frame_only: bool
-    def __init__(self, target_id: _Optional[str] = ..., selector: _Optional[str] = ..., main_frame_only: bool = ...) -> None: ...
+    def __init__(self, target_id: _Optional[str] = ..., selector: _Optional[str] = ..., main_frame_only: _Optional[bool] = ...) -> None: ...
 
 class QuerySelectorResponse(_message.Message):
     __slots__ = ("matched", "node_id", "backend_node_id", "outer_html_excerpt", "attributes", "inner_text_excerpt")
@@ -132,7 +132,7 @@ class QuerySelectorResponse(_message.Message):
     outer_html_excerpt: str
     attributes: _struct_pb2.Struct
     inner_text_excerpt: str
-    def __init__(self, matched: bool = ..., node_id: _Optional[str] = ..., backend_node_id: _Optional[str] = ..., outer_html_excerpt: _Optional[str] = ..., attributes: _Optional[_Union[_struct_pb2.Struct, _Mapping]] = ..., inner_text_excerpt: _Optional[str] = ...) -> None: ...
+    def __init__(self, matched: _Optional[bool] = ..., node_id: _Optional[str] = ..., backend_node_id: _Optional[str] = ..., outer_html_excerpt: _Optional[str] = ..., attributes: _Optional[_Union[_struct_pb2.Struct, _Mapping]] = ..., inner_text_excerpt: _Optional[str] = ...) -> None: ...
 
 class ConsoleStreamRequest(_message.Message):
     __slots__ = ("target_id", "max_duration", "level_filter")

@@ -54,6 +54,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
+from chimera.adapters._app_lifecycle import (
+    app_is_running,
+    local_osascript,
+    quit_app,
+)
 from chimera.core.models import Target
 from chimera.core.protocols import TraceBuilder
 
@@ -306,6 +311,8 @@ class OpenAndPollAdapter:
         self._defaults: _IDEDefaults | None = None
         self._client = None
         self._owns_client = False
+        # IDE bundle id we launched fresh (was not running); quit on teardown.
+        self._launched_bundle_id: str | None = None
 
     def prepare(self, target: Target, authorization_ok: bool) -> None:
         params = dict(target.params or {})
@@ -319,6 +326,11 @@ class OpenAndPollAdapter:
         self._defaults = _IDE_DEFAULTS[ide]
 
     def teardown(self) -> None:
+        # Quit the IDE only if we launched it fresh (owned-only). Uses local
+        # osascript since this adapter launches the app locally.
+        if self._launched_bundle_id is not None:
+            quit_app(local_osascript, self._launched_bundle_id)
+        self._launched_bundle_id = None
         if self._owns_client and self._client is not None:
             self._client.close()
         self._client = None
@@ -428,6 +440,12 @@ class OpenAndPollAdapter:
             # can pass `launch_flag="-n"` and rely on the mac-agent's
             # explicit NSRunningApplication activation to pin focus.
             launch_flag = str(params.get("launch_flag", "-r"))
+            # Record whether the IDE was already running, so teardown only
+            # quits an IDE we launched (never the operator's own session).
+            if self._launched_bundle_id is None and not app_is_running(
+                local_osascript, self._defaults.bundle_id
+            ):
+                self._launched_bundle_id = self._defaults.bundle_id
             launch_cmd = self._resolve_launch_command(repo, launch_flag)
             open_result = subprocess.run(
                 launch_cmd, capture_output=True, text=True, timeout=10,

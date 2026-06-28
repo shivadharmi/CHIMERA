@@ -65,6 +65,11 @@ class MacAgentStub(object):
                 request_serializer=mac__agent__pb2.InjectKeystrokesRequest.SerializeToString,
                 response_deserializer=mac__agent__pb2.InjectKeystrokesResponse.FromString,
                 _registered_method=True)
+        self.InjectMouse = channel.unary_unary(
+                '/chimera.mac_agent.v1.MacAgent/InjectMouse',
+                request_serializer=mac__agent__pb2.InjectMouseRequest.SerializeToString,
+                response_deserializer=mac__agent__pb2.InjectMouseResponse.FromString,
+                _registered_method=True)
 
 
 class MacAgentServicer(object):
@@ -126,6 +131,15 @@ class MacAgentServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def InjectMouse(self, request, context):
+        """Inject a mouse event (click/move/drag/scroll) natively via CGEventPost.
+        Coordinates are logical points in the global display space. Requires
+        only Accessibility permission. Dual-use: drives the real pointer.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_MacAgentServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -158,6 +172,11 @@ def add_MacAgentServicer_to_server(servicer, server):
                     servicer.InjectKeystrokes,
                     request_deserializer=mac__agent__pb2.InjectKeystrokesRequest.FromString,
                     response_serializer=mac__agent__pb2.InjectKeystrokesResponse.SerializeToString,
+            ),
+            'InjectMouse': grpc.unary_unary_rpc_method_handler(
+                    servicer.InjectMouse,
+                    request_deserializer=mac__agent__pb2.InjectMouseRequest.FromString,
+                    response_serializer=mac__agent__pb2.InjectMouseResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -322,6 +341,33 @@ class MacAgent(object):
             '/chimera.mac_agent.v1.MacAgent/InjectKeystrokes',
             mac__agent__pb2.InjectKeystrokesRequest.SerializeToString,
             mac__agent__pb2.InjectKeystrokesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def InjectMouse(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/chimera.mac_agent.v1.MacAgent/InjectMouse',
+            mac__agent__pb2.InjectMouseRequest.SerializeToString,
+            mac__agent__pb2.InjectMouseResponse.FromString,
             options,
             channel_credentials,
             insecure,

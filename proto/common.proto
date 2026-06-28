@@ -50,6 +50,7 @@ enum Capability {
   CAPABILITY_FSEVENTS    = 4;  // filesystem watch
   CAPABILITY_CDP         = 5;  // browser DevTools Protocol relay
   CAPABILITY_CONSOLE     = 6;  // browser console-message stream
+  CAPABILITY_MOUSE       = 7;  // CGEventPost mouse injection (click/move/drag/scroll)
 }
 
 

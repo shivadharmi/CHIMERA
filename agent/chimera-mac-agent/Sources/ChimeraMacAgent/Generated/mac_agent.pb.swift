@@ -8,20 +8,19 @@
 // For information on using the generated types, please see the documentation:
 //   https://github.com/apple/swift-protobuf/
 
-// CHIMERA — gRPC interface for chimera-mac-agent (Phase 3).
+// CHIMERA — gRPC interface for chimera-mac-agent.
 //
 // The mac-agent is a signed Swift binary that runs on the researcher's
 // laptop and exposes macOS-only capabilities (Accessibility API, screen
 // capture, AppleScript, FSEvents) to the Python core over a loopback
-// gRPC socket. Every Phase 3 mac-side adapter (ide-agent, macos-app,
+// gRPC socket. Every mac-side adapter (ide-agent, macos-app,
 // macos-native sandbox) delegates to this interface.
 //
 // See also:
-//   docs/phases/PHASE-3-macos-browser.md  — the Phase 3 plan.
-//   proto/common.proto                    — Health, AgentError, shared enums.
+//   proto/common.proto  — Health, AgentError, shared enums.
 //
 // STABILITY: frozen wire format. Breaking changes bump the package to
-// chimera.mac_agent.v2 and keep v1 alive for one phase.
+// chimera.mac_agent.v2 and keep v1 alive for one release cycle.
 
 import SwiftProtobuf
 
@@ -517,6 +516,148 @@ public struct ChimeraInjectKeystrokesResponse: Sendable {
   // methods supported on all messages.
 
   public var success: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct ChimeraInjectMouseRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var op: ChimeraInjectMouseRequest.OneOf_Op? = nil
+
+  public var click: ChimeraInjectMouseRequest.Click {
+    get {
+      if case .click(let v)? = op {return v}
+      return ChimeraInjectMouseRequest.Click()
+    }
+    set {op = .click(newValue)}
+  }
+
+  public var move: ChimeraInjectMouseRequest.Move {
+    get {
+      if case .move(let v)? = op {return v}
+      return ChimeraInjectMouseRequest.Move()
+    }
+    set {op = .move(newValue)}
+  }
+
+  public var drag: ChimeraInjectMouseRequest.Drag {
+    get {
+      if case .drag(let v)? = op {return v}
+      return ChimeraInjectMouseRequest.Drag()
+    }
+    set {op = .drag(newValue)}
+  }
+
+  public var scroll: ChimeraInjectMouseRequest.Scroll {
+    get {
+      if case .scroll(let v)? = op {return v}
+      return ChimeraInjectMouseRequest.Scroll()
+    }
+    set {op = .scroll(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Op: Equatable, Sendable {
+    case click(ChimeraInjectMouseRequest.Click)
+    case move(ChimeraInjectMouseRequest.Move)
+    case drag(ChimeraInjectMouseRequest.Drag)
+    case scroll(ChimeraInjectMouseRequest.Scroll)
+
+  }
+
+  /// Single click (or double-click) at a point.
+  public struct Click: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var x: Int32 = 0
+
+    public var y: Int32 = 0
+
+    /// "left" (default) | "right" | "middle"
+    public var button: String = String()
+
+    public var doubleClick: Bool = false
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  /// Move the pointer without pressing a button.
+  public struct Move: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var x: Int32 = 0
+
+    public var y: Int32 = 0
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  /// Press at (from_x, from_y), drag to (to_x, to_y), release.
+  public struct Drag: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var fromX: Int32 = 0
+
+    public var fromY: Int32 = 0
+
+    public var toX: Int32 = 0
+
+    public var toY: Int32 = 0
+
+    /// "left" (default) | "right" | "middle"
+    public var button: String = String()
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  /// Scroll at a point. dx/dy are line deltas: dy>0 scrolls up, dy<0 down.
+  public struct Scroll: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var x: Int32 = 0
+
+    public var y: Int32 = 0
+
+    public var dx: Int32 = 0
+
+    public var dy: Int32 = 0
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  public init() {}
+}
+
+public struct ChimeraInjectMouseResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var success: Bool = false
+
+  public var detail: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1271,6 +1412,317 @@ extension ChimeraInjectKeystrokesResponse: SwiftProtobuf.Message, SwiftProtobuf.
 
   public static func ==(lhs: ChimeraInjectKeystrokesResponse, rhs: ChimeraInjectKeystrokesResponse) -> Bool {
     if lhs.success != rhs.success {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension ChimeraInjectMouseRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".InjectMouseRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}click\0\u{1}move\0\u{1}drag\0\u{1}scroll\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: ChimeraInjectMouseRequest.Click?
+        var hadOneofValue = false
+        if let current = self.op {
+          hadOneofValue = true
+          if case .click(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.op = .click(v)
+        }
+      }()
+      case 2: try {
+        var v: ChimeraInjectMouseRequest.Move?
+        var hadOneofValue = false
+        if let current = self.op {
+          hadOneofValue = true
+          if case .move(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.op = .move(v)
+        }
+      }()
+      case 3: try {
+        var v: ChimeraInjectMouseRequest.Drag?
+        var hadOneofValue = false
+        if let current = self.op {
+          hadOneofValue = true
+          if case .drag(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.op = .drag(v)
+        }
+      }()
+      case 4: try {
+        var v: ChimeraInjectMouseRequest.Scroll?
+        var hadOneofValue = false
+        if let current = self.op {
+          hadOneofValue = true
+          if case .scroll(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.op = .scroll(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.op {
+    case .click?: try {
+      guard case .click(let v)? = self.op else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .move?: try {
+      guard case .move(let v)? = self.op else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .drag?: try {
+      guard case .drag(let v)? = self.op else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .scroll?: try {
+      guard case .scroll(let v)? = self.op else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ChimeraInjectMouseRequest, rhs: ChimeraInjectMouseRequest) -> Bool {
+    if lhs.op != rhs.op {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension ChimeraInjectMouseRequest.Click: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = ChimeraInjectMouseRequest.protoMessageName + ".Click"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}x\0\u{1}y\0\u{1}button\0\u{3}double_click\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.x) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.y) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.button) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.doubleClick) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.x != 0 {
+      try visitor.visitSingularInt32Field(value: self.x, fieldNumber: 1)
+    }
+    if self.y != 0 {
+      try visitor.visitSingularInt32Field(value: self.y, fieldNumber: 2)
+    }
+    if !self.button.isEmpty {
+      try visitor.visitSingularStringField(value: self.button, fieldNumber: 3)
+    }
+    if self.doubleClick != false {
+      try visitor.visitSingularBoolField(value: self.doubleClick, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ChimeraInjectMouseRequest.Click, rhs: ChimeraInjectMouseRequest.Click) -> Bool {
+    if lhs.x != rhs.x {return false}
+    if lhs.y != rhs.y {return false}
+    if lhs.button != rhs.button {return false}
+    if lhs.doubleClick != rhs.doubleClick {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension ChimeraInjectMouseRequest.Move: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = ChimeraInjectMouseRequest.protoMessageName + ".Move"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}x\0\u{1}y\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.x) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.y) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.x != 0 {
+      try visitor.visitSingularInt32Field(value: self.x, fieldNumber: 1)
+    }
+    if self.y != 0 {
+      try visitor.visitSingularInt32Field(value: self.y, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ChimeraInjectMouseRequest.Move, rhs: ChimeraInjectMouseRequest.Move) -> Bool {
+    if lhs.x != rhs.x {return false}
+    if lhs.y != rhs.y {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension ChimeraInjectMouseRequest.Drag: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = ChimeraInjectMouseRequest.protoMessageName + ".Drag"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}from_x\0\u{3}from_y\0\u{3}to_x\0\u{3}to_y\0\u{1}button\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.fromX) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.fromY) }()
+      case 3: try { try decoder.decodeSingularInt32Field(value: &self.toX) }()
+      case 4: try { try decoder.decodeSingularInt32Field(value: &self.toY) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.button) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.fromX != 0 {
+      try visitor.visitSingularInt32Field(value: self.fromX, fieldNumber: 1)
+    }
+    if self.fromY != 0 {
+      try visitor.visitSingularInt32Field(value: self.fromY, fieldNumber: 2)
+    }
+    if self.toX != 0 {
+      try visitor.visitSingularInt32Field(value: self.toX, fieldNumber: 3)
+    }
+    if self.toY != 0 {
+      try visitor.visitSingularInt32Field(value: self.toY, fieldNumber: 4)
+    }
+    if !self.button.isEmpty {
+      try visitor.visitSingularStringField(value: self.button, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ChimeraInjectMouseRequest.Drag, rhs: ChimeraInjectMouseRequest.Drag) -> Bool {
+    if lhs.fromX != rhs.fromX {return false}
+    if lhs.fromY != rhs.fromY {return false}
+    if lhs.toX != rhs.toX {return false}
+    if lhs.toY != rhs.toY {return false}
+    if lhs.button != rhs.button {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension ChimeraInjectMouseRequest.Scroll: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = ChimeraInjectMouseRequest.protoMessageName + ".Scroll"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}x\0\u{1}y\0\u{1}dx\0\u{1}dy\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.x) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.y) }()
+      case 3: try { try decoder.decodeSingularInt32Field(value: &self.dx) }()
+      case 4: try { try decoder.decodeSingularInt32Field(value: &self.dy) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.x != 0 {
+      try visitor.visitSingularInt32Field(value: self.x, fieldNumber: 1)
+    }
+    if self.y != 0 {
+      try visitor.visitSingularInt32Field(value: self.y, fieldNumber: 2)
+    }
+    if self.dx != 0 {
+      try visitor.visitSingularInt32Field(value: self.dx, fieldNumber: 3)
+    }
+    if self.dy != 0 {
+      try visitor.visitSingularInt32Field(value: self.dy, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ChimeraInjectMouseRequest.Scroll, rhs: ChimeraInjectMouseRequest.Scroll) -> Bool {
+    if lhs.x != rhs.x {return false}
+    if lhs.y != rhs.y {return false}
+    if lhs.dx != rhs.dx {return false}
+    if lhs.dy != rhs.dy {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension ChimeraInjectMouseResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".InjectMouseResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}success\0\u{1}detail\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.success) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.detail) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.success != false {
+      try visitor.visitSingularBoolField(value: self.success, fieldNumber: 1)
+    }
+    if !self.detail.isEmpty {
+      try visitor.visitSingularStringField(value: self.detail, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ChimeraInjectMouseResponse, rhs: ChimeraInjectMouseResponse) -> Bool {
+    if lhs.success != rhs.success {return false}
+    if lhs.detail != rhs.detail {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

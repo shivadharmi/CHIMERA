@@ -205,6 +205,68 @@ class InjectKeystrokesResponse(_message.Message):
     success: bool
     def __init__(self, success: bool = ...) -> None: ...
 
+class InjectMouseRequest(_message.Message):
+    __slots__ = ("click", "move", "drag", "scroll")
+    class Click(_message.Message):
+        __slots__ = ("x", "y", "button", "double_click")
+        X_FIELD_NUMBER: _ClassVar[int]
+        Y_FIELD_NUMBER: _ClassVar[int]
+        BUTTON_FIELD_NUMBER: _ClassVar[int]
+        DOUBLE_CLICK_FIELD_NUMBER: _ClassVar[int]
+        x: int
+        y: int
+        button: str
+        double_click: bool
+        def __init__(self, x: _Optional[int] = ..., y: _Optional[int] = ..., button: _Optional[str] = ..., double_click: bool = ...) -> None: ...
+    class Move(_message.Message):
+        __slots__ = ("x", "y")
+        X_FIELD_NUMBER: _ClassVar[int]
+        Y_FIELD_NUMBER: _ClassVar[int]
+        x: int
+        y: int
+        def __init__(self, x: _Optional[int] = ..., y: _Optional[int] = ...) -> None: ...
+    class Drag(_message.Message):
+        __slots__ = ("from_x", "from_y", "to_x", "to_y", "button")
+        FROM_X_FIELD_NUMBER: _ClassVar[int]
+        FROM_Y_FIELD_NUMBER: _ClassVar[int]
+        TO_X_FIELD_NUMBER: _ClassVar[int]
+        TO_Y_FIELD_NUMBER: _ClassVar[int]
+        BUTTON_FIELD_NUMBER: _ClassVar[int]
+        from_x: int
+        from_y: int
+        to_x: int
+        to_y: int
+        button: str
+        def __init__(self, from_x: _Optional[int] = ..., from_y: _Optional[int] = ..., to_x: _Optional[int] = ..., to_y: _Optional[int] = ..., button: _Optional[str] = ...) -> None: ...
+    class Scroll(_message.Message):
+        __slots__ = ("x", "y", "dx", "dy")
+        X_FIELD_NUMBER: _ClassVar[int]
+        Y_FIELD_NUMBER: _ClassVar[int]
+        DX_FIELD_NUMBER: _ClassVar[int]
+        DY_FIELD_NUMBER: _ClassVar[int]
+        x: int
+        y: int
+        dx: int
+        dy: int
+        def __init__(self, x: _Optional[int] = ..., y: _Optional[int] = ..., dx: _Optional[int] = ..., dy: _Optional[int] = ...) -> None: ...
+    CLICK_FIELD_NUMBER: _ClassVar[int]
+    MOVE_FIELD_NUMBER: _ClassVar[int]
+    DRAG_FIELD_NUMBER: _ClassVar[int]
+    SCROLL_FIELD_NUMBER: _ClassVar[int]
+    click: InjectMouseRequest.Click
+    move: InjectMouseRequest.Move
+    drag: InjectMouseRequest.Drag
+    scroll: InjectMouseRequest.Scroll
+    def __init__(self, click: _Optional[_Union[InjectMouseRequest.Click, _Mapping]] = ..., move: _Optional[_Union[InjectMouseRequest.Move, _Mapping]] = ..., drag: _Optional[_Union[InjectMouseRequest.Drag, _Mapping]] = ..., scroll: _Optional[_Union[InjectMouseRequest.Scroll, _Mapping]] = ...) -> None: ...
+
+class InjectMouseResponse(_message.Message):
+    __slots__ = ("success", "detail")
+    SUCCESS_FIELD_NUMBER: _ClassVar[int]
+    DETAIL_FIELD_NUMBER: _ClassVar[int]
+    success: bool
+    detail: str
+    def __init__(self, success: bool = ..., detail: _Optional[str] = ...) -> None: ...
+
 class FSEvent(_message.Message):
     __slots__ = ("timestamp", "path", "event_id", "created", "removed", "modified", "renamed", "is_directory", "is_symlink", "seeded", "raw_flags")
     TIMESTAMP_FIELD_NUMBER: _ClassVar[int]

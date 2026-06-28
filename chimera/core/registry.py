@@ -141,6 +141,14 @@ class Registry:
         cls = self._get("adapters", name)
         return cls(**kwargs)
 
+    def get_adapter_class(self, name: str) -> type:
+        """Return the adapter CLASS (not an instance).
+
+        Used by safety gates that inspect class-level flags such as
+        ``DUAL_USE_RESTRICTED`` without paying construction side effects.
+        """
+        return self._get("adapters", name)
+
     def get_channel(self, name: str, **kwargs: Any) -> InjectionChannel:
         cls = self._get("channels", name)
         return cls(**kwargs)

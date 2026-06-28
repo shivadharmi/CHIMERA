@@ -19,6 +19,7 @@ class Capability(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     CAPABILITY_FSEVENTS: _ClassVar[Capability]
     CAPABILITY_CDP: _ClassVar[Capability]
     CAPABILITY_CONSOLE: _ClassVar[Capability]
+    CAPABILITY_MOUSE: _ClassVar[Capability]
 CAPABILITY_UNSPECIFIED: Capability
 CAPABILITY_AX: Capability
 CAPABILITY_SCREEN: Capability
@@ -26,6 +27,7 @@ CAPABILITY_APPLESCRIPT: Capability
 CAPABILITY_FSEVENTS: Capability
 CAPABILITY_CDP: Capability
 CAPABILITY_CONSOLE: Capability
+CAPABILITY_MOUSE: Capability
 
 class HealthRequest(_message.Message):
     __slots__ = ()

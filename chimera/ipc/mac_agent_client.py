@@ -570,6 +570,69 @@ class MacAgentClient:
             request, metadata=self._metadata(), timeout=timeout
         )
 
+    def inject_mouse_click(
+        self,
+        *,
+        x: int,
+        y: int,
+        button: str = "left",
+        double_click: bool = False,
+        timeout: float = 15.0,
+    ) -> mac_agent_pb2.InjectMouseResponse:
+        """Move the cursor to (x, y) and synthesise a mouse click via CGEvent."""
+        req = mac_agent_pb2.InjectMouseRequest(
+            click=mac_agent_pb2.InjectMouseRequest.Click(
+                x=x, y=y, button=button, double_click=double_click
+            )
+        )
+        return self._stub.InjectMouse(req, metadata=self._metadata(), timeout=timeout)
+
+    def inject_mouse_move(
+        self,
+        *,
+        x: int,
+        y: int,
+        timeout: float = 15.0,
+    ) -> mac_agent_pb2.InjectMouseResponse:
+        """Move the cursor to (x, y) without clicking."""
+        req = mac_agent_pb2.InjectMouseRequest(
+            move=mac_agent_pb2.InjectMouseRequest.Move(x=x, y=y)
+        )
+        return self._stub.InjectMouse(req, metadata=self._metadata(), timeout=timeout)
+
+    def inject_mouse_drag(
+        self,
+        *,
+        from_x: int,
+        from_y: int,
+        to_x: int,
+        to_y: int,
+        button: str = "left",
+        timeout: float = 15.0,
+    ) -> mac_agent_pb2.InjectMouseResponse:
+        """Press the mouse button at (from_x, from_y), drag to (to_x, to_y), release."""
+        req = mac_agent_pb2.InjectMouseRequest(
+            drag=mac_agent_pb2.InjectMouseRequest.Drag(
+                from_x=from_x, from_y=from_y, to_x=to_x, to_y=to_y, button=button
+            )
+        )
+        return self._stub.InjectMouse(req, metadata=self._metadata(), timeout=timeout)
+
+    def inject_mouse_scroll(
+        self,
+        *,
+        x: int,
+        y: int,
+        dx: int,
+        dy: int,
+        timeout: float = 15.0,
+    ) -> mac_agent_pb2.InjectMouseResponse:
+        """Post a scroll wheel event at (x, y) with the given (dx, dy) delta."""
+        req = mac_agent_pb2.InjectMouseRequest(
+            scroll=mac_agent_pb2.InjectMouseRequest.Scroll(x=x, y=y, dx=dx, dy=dy)
+        )
+        return self._stub.InjectMouse(req, metadata=self._metadata(), timeout=timeout)
+
     def watch_filesystem(
         self,
         paths: Iterable[str],

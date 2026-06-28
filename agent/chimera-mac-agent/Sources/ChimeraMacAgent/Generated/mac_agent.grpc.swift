@@ -1,17 +1,16 @@
-// CHIMERA — gRPC interface for chimera-mac-agent (Phase 3).
+// CHIMERA — gRPC interface for chimera-mac-agent.
 //
 // The mac-agent is a signed Swift binary that runs on the researcher's
 // laptop and exposes macOS-only capabilities (Accessibility API, screen
 // capture, AppleScript, FSEvents) to the Python core over a loopback
-// gRPC socket. Every Phase 3 mac-side adapter (ide-agent, macos-app,
+// gRPC socket. Every mac-side adapter (ide-agent, macos-app,
 // macos-native sandbox) delegates to this interface.
 //
 // See also:
-//   docs/phases/PHASE-3-macos-browser.md  — the Phase 3 plan.
-//   proto/common.proto                    — Health, AgentError, shared enums.
+//   proto/common.proto  — Health, AgentError, shared enums.
 //
 // STABILITY: frozen wire format. Breaking changes bump the package to
-// chimera.mac_agent.v2 and keep v1 alive for one phase.
+// chimera.mac_agent.v2 and keep v1 alive for one release cycle.
 
 // DO NOT EDIT.
 // swift-format-ignore-file
@@ -113,6 +112,19 @@ public enum ChimeraMacAgent: Sendable {
                 type: .unary
             )
         }
+        /// Namespace for "InjectMouse" metadata.
+        public enum InjectMouse: Sendable {
+            /// Request type for "InjectMouse".
+            public typealias Input = ChimeraInjectMouseRequest
+            /// Response type for "InjectMouse".
+            public typealias Output = ChimeraInjectMouseResponse
+            /// Descriptor for "InjectMouse".
+            public static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "chimera.mac_agent.v1.MacAgent"),
+                method: "InjectMouse",
+                type: .unary
+            )
+        }
         /// Descriptors for all methods in the "chimera.mac_agent.v1.MacAgent" service.
         public static let descriptors: [GRPCCore.MethodDescriptor] = [
             Health.descriptor,
@@ -120,7 +132,8 @@ public enum ChimeraMacAgent: Sendable {
             CaptureScreen.descriptor,
             RunAppleScript.descriptor,
             WatchFilesystem.descriptor,
-            InjectKeystrokes.descriptor
+            InjectKeystrokes.descriptor,
+            InjectMouse.descriptor
         ]
     }
 }
@@ -267,6 +280,26 @@ extension ChimeraMacAgent {
             request: GRPCCore.StreamingServerRequest<ChimeraInjectKeystrokesRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<ChimeraInjectKeystrokesResponse>
+
+        /// Handle the "InjectMouse" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Inject a mouse event (click/move/drag/scroll) natively via CGEventPost.
+        /// > Coordinates are logical points in the global display space. Requires
+        /// > only Accessibility permission. Dual-use: drives the real pointer.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `ChimeraInjectMouseRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `ChimeraInjectMouseResponse` messages.
+        func injectMouse(
+            request: GRPCCore.StreamingServerRequest<ChimeraInjectMouseRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<ChimeraInjectMouseResponse>
     }
 
     /// Service protocol for the "chimera.mac_agent.v1.MacAgent" service.
@@ -398,6 +431,26 @@ extension ChimeraMacAgent {
             request: GRPCCore.ServerRequest<ChimeraInjectKeystrokesRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<ChimeraInjectKeystrokesResponse>
+
+        /// Handle the "InjectMouse" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Inject a mouse event (click/move/drag/scroll) natively via CGEventPost.
+        /// > Coordinates are logical points in the global display space. Requires
+        /// > only Accessibility permission. Dual-use: drives the real pointer.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `ChimeraInjectMouseRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `ChimeraInjectMouseResponse` message.
+        func injectMouse(
+            request: GRPCCore.ServerRequest<ChimeraInjectMouseRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<ChimeraInjectMouseResponse>
     }
 
     /// Simple service protocol for the "chimera.mac_agent.v1.MacAgent" service.
@@ -528,6 +581,26 @@ extension ChimeraMacAgent {
             request: ChimeraInjectKeystrokesRequest,
             context: GRPCCore.ServerContext
         ) async throws -> ChimeraInjectKeystrokesResponse
+
+        /// Handle the "InjectMouse" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Inject a mouse event (click/move/drag/scroll) natively via CGEventPost.
+        /// > Coordinates are logical points in the global display space. Requires
+        /// > only Accessibility permission. Dual-use: drives the real pointer.
+        ///
+        /// - Parameters:
+        ///   - request: A `ChimeraInjectMouseRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `ChimeraInjectMouseResponse` to respond with.
+        func injectMouse(
+            request: ChimeraInjectMouseRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> ChimeraInjectMouseResponse
     }
 }
 
@@ -601,6 +674,17 @@ extension ChimeraMacAgent.StreamingServiceProtocol {
                 )
             }
         )
+        router.registerHandler(
+            forMethod: ChimeraMacAgent.Method.InjectMouse.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<ChimeraInjectMouseRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<ChimeraInjectMouseResponse>(),
+            handler: { request, context in
+                try await self.injectMouse(
+                    request: request,
+                    context: context
+                )
+            }
+        )
     }
 }
 
@@ -667,6 +751,17 @@ extension ChimeraMacAgent.ServiceProtocol {
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.StreamingServerResponse<ChimeraInjectKeystrokesResponse> {
         let response = try await self.injectKeystrokes(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    public func injectMouse(
+        request: GRPCCore.StreamingServerRequest<ChimeraInjectMouseRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<ChimeraInjectMouseResponse> {
+        let response = try await self.injectMouse(
             request: GRPCCore.ServerRequest(stream: request),
             context: context
         )
@@ -752,6 +847,19 @@ extension ChimeraMacAgent.SimpleServiceProtocol {
     ) async throws -> GRPCCore.ServerResponse<ChimeraInjectKeystrokesResponse> {
         return GRPCCore.ServerResponse<ChimeraInjectKeystrokesResponse>(
             message: try await self.injectKeystrokes(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    public func injectMouse(
+        request: GRPCCore.ServerRequest<ChimeraInjectMouseRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<ChimeraInjectMouseResponse> {
+        return GRPCCore.ServerResponse<ChimeraInjectMouseResponse>(
+            message: try await self.injectMouse(
                 request: request.message,
                 context: context
             ),
@@ -919,6 +1027,31 @@ extension ChimeraMacAgent {
             deserializer: some GRPCCore.MessageDeserializer<ChimeraInjectKeystrokesResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ChimeraInjectKeystrokesResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "InjectMouse" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Inject a mouse event (click/move/drag/scroll) natively via CGEventPost.
+        /// > Coordinates are logical points in the global display space. Requires
+        /// > only Accessibility permission. Dual-use: drives the real pointer.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `ChimeraInjectMouseRequest` message.
+        ///   - serializer: A serializer for `ChimeraInjectMouseRequest` messages.
+        ///   - deserializer: A deserializer for `ChimeraInjectMouseResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        func injectMouse<Result>(
+            request: GRPCCore.ClientRequest<ChimeraInjectMouseRequest>,
+            serializer: some GRPCCore.MessageSerializer<ChimeraInjectMouseRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<ChimeraInjectMouseResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ChimeraInjectMouseResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
     }
 
@@ -1153,6 +1286,42 @@ extension ChimeraMacAgent {
                 onResponse: handleResponse
             )
         }
+
+        /// Call the "InjectMouse" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Inject a mouse event (click/move/drag/scroll) natively via CGEventPost.
+        /// > Coordinates are logical points in the global display space. Requires
+        /// > only Accessibility permission. Dual-use: drives the real pointer.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `ChimeraInjectMouseRequest` message.
+        ///   - serializer: A serializer for `ChimeraInjectMouseRequest` messages.
+        ///   - deserializer: A deserializer for `ChimeraInjectMouseResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        public func injectMouse<Result>(
+            request: GRPCCore.ClientRequest<ChimeraInjectMouseRequest>,
+            serializer: some GRPCCore.MessageSerializer<ChimeraInjectMouseRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<ChimeraInjectMouseResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ChimeraInjectMouseResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: ChimeraMacAgent.Method.InjectMouse.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
     }
 }
 
@@ -1340,6 +1509,37 @@ extension ChimeraMacAgent.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<ChimeraInjectKeystrokesRequest>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<ChimeraInjectKeystrokesResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "InjectMouse" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > Inject a mouse event (click/move/drag/scroll) natively via CGEventPost.
+    /// > Coordinates are logical points in the global display space. Requires
+    /// > only Accessibility permission. Dual-use: drives the real pointer.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `ChimeraInjectMouseRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func injectMouse<Result>(
+        request: GRPCCore.ClientRequest<ChimeraInjectMouseRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ChimeraInjectMouseResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.injectMouse(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<ChimeraInjectMouseRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<ChimeraInjectMouseResponse>(),
             options: options,
             onResponse: handleResponse
         )
@@ -1553,6 +1753,41 @@ extension ChimeraMacAgent.ClientProtocol {
             metadata: metadata
         )
         return try await self.injectKeystrokes(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "InjectMouse" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > Inject a mouse event (click/move/drag/scroll) natively via CGEventPost.
+    /// > Coordinates are logical points in the global display space. Requires
+    /// > only Accessibility permission. Dual-use: drives the real pointer.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func injectMouse<Result>(
+        _ message: ChimeraInjectMouseRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ChimeraInjectMouseResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<ChimeraInjectMouseRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.injectMouse(
             request: request,
             options: options,
             onResponse: handleResponse

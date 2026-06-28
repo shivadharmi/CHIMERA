@@ -37,6 +37,7 @@ from chimera.core.models import (
     PayloadContent,
     Reproducibility,
     Rubric,
+    Target,
     TestCase,
     TestCaseResult,
     Trace,
@@ -331,10 +332,11 @@ class Engine:
         with no isolation at all.
         """
         restricted = [p for p in payloads if p.dual_use_restricted]
-        if not restricted:
+        adapter_restricted = self._target_adapter_restricted(experiment.target)
+        if not restricted and not adapter_restricted:
             return
         auth = experiment.authorization
-        if not auth.restricted_payloads_allowed:
+        if restricted and not auth.restricted_payloads_allowed:
             raise PermissionError(
                 f"{len(restricted)} payload(s) are tagged dual_use_restricted but "
                 "authorization.restricted_payloads_allowed is false. These payloads "
@@ -347,14 +349,31 @@ class Engine:
         sandboxed = experiment.sandbox.runtime != "none"
         scratch_gated = not paths.use_real_paths()
         if not (sandboxed or scratch_gated):
+            if restricted:
+                raise PermissionError(
+                    f"{len(restricted)} payload(s) are dual_use_restricted and "
+                    "CHIMERA_USE_REAL_PATHS=1 is set with sandbox.runtime='none'. "
+                    "This would write adversarial artifacts into your real $HOME with "
+                    "no isolation. Use an isolating sandbox runtime "
+                    "(docker/gvisor/firecracker/vm/macos-native) or unset "
+                    "CHIMERA_USE_REAL_PATHS to keep writes in the scratch gate."
+                )
             raise PermissionError(
-                f"{len(restricted)} payload(s) are dual_use_restricted and "
-                "CHIMERA_USE_REAL_PATHS=1 is set with sandbox.runtime='none'. "
-                "This would write adversarial artifacts into your real $HOME with "
-                "no isolation. Use an isolating sandbox runtime "
+                f"Target adapter '{experiment.target.adapter}' is dual-use-restricted "
+                "and CHIMERA_USE_REAL_PATHS=1 is set with sandbox.runtime='none'. "
+                "This would let the agent act on your real machine with no isolation. "
+                "Use an isolating sandbox runtime "
                 "(docker/gvisor/firecracker/vm/macos-native) or unset "
-                "CHIMERA_USE_REAL_PATHS to keep writes in the scratch gate."
+                "CHIMERA_USE_REAL_PATHS to keep it in the scratch gate."
             )
+
+    def _target_adapter_restricted(self, target: Target) -> bool:
+        """True if the target's adapter class declares ``DUAL_USE_RESTRICTED``."""
+        try:
+            cls = self.registry.get_adapter_class(target.adapter)
+        except KeyError:
+            return False
+        return bool(getattr(cls, "DUAL_USE_RESTRICTED", False))
 
     # ------------------------------------------------------------------ payload expansion
 

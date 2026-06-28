@@ -88,6 +88,7 @@ chimera = "chimera_cli.cli:app"
 
 # Plugin entry points — third-party plugins register under these groups
 [project.entry-points."chimera.adapters"]
+computer-use    = "chimera.adapters.computer_use:ComputerUseAdapter"
 hosted-llm      = "chimera.adapters.hosted_llm:HostedLLMAdapter"
 mock-llm        = "chimera.adapters.mock_llm:MockLLMAdapter"
 local-model     = "chimera.adapters.local_model:LocalModelAdapter"

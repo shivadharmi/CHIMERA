@@ -271,3 +271,39 @@ All loop/adapter logic is testable **without a real screen**:
    degrades gracefully where no AX tree exists.
 
 Both confirmed by the user on 2026-06-28.
+
+---
+
+## 10. Framework evaluation: custom loop vs. existing agent harnesses
+
+Evaluated 2026-06-28 (research pass) before committing to a custom `AgenticLoop`. Question: build our
+own perceive→act loop, or adopt an existing framework (LangChain `deepagents` / LangGraph, or a
+dedicated computer-use SDK)?
+
+**`deepagents` / LangGraph — rejected for the loop.** Confirmed against LangChain's own docs:
+`deepagents` provides **no** vision/GUI computer-use — no screenshots, pixel coordinates, mouse/keyboard
+actions, or image-observation loop. It is a text/tool orchestration harness (built on LangGraph,
+returns a `CompiledStateGraph`) for long-horizon research/coding tasks. Its "computer access" is
+**shell + filesystem + a JS interpreter** (`execute`, `ls/read_file/write_file/edit_file/glob/grep`,
+`eval`); its value-adds are a `write_todos` planning tool, `task` sub-agent delegation, context
+summarization, and a virtual filesystem. Adopting it would remove **zero** of this subsystem's work
+(we'd still build all screenshot→action machinery and the `InjectMouse` RPC) while adding the full
+LangChain/LangGraph dependency tree, and its graph-state checkpointer would fight our deterministic
+trajectory **replay** requirement (which loops over *image* observations, not text `ToolMessage`s).
+
+**Dedicated computer-use SDKs (CUA SDK, etc.) — rejected.** They bring their own VM/container
+environment model, which conflicts with the mac-agent gRPC executor and the scratch-gate/honeypot
+safety model we already have. The field's computer-use stacks (Anthropic's reference loop, CUA SDK,
+ScreenAgent, browser-use) all hand-roll the `screenshot → model → parse actions → execute → repeat`
+loop — hand-rolling is the norm because the loop is small and framework state models add friction.
+
+**Decision: custom thin loop, with `deepagents` deferred behind the `Brain` seam.** The loop is ~40
+lines; the difficulty is in the executor/RPC plumbing and action translation, which no framework
+helps with. `deepagents`' planning/sub-agent capability *could* help a **future** long-horizon
+multi-app workflow phase — at which point it slots in as a `DeepAgentBrain(Brain)` with zero changes
+to the loop, executor, or replay (YAGNI until a task demands deep planning; even then, feeding image
+observations into a text-tool graph is a non-trivial integration). This matches the project constraint
+of not compromising what already exists (the Swift mac-agent executor).
+
+Sources: LangChain Deep Agents docs (`docs.langchain.com/oss/python/deepagents/overview`),
+`github.com/langchain-ai/deepagents`, deepagents architecture overview (DeepWiki).

@@ -74,6 +74,9 @@ inspect = [
 pyrit = [
   "pyrit>=0.4",
 ]
+computer-use = [
+  "anthropic>=0.40",
+]
 avid = [
   "avidtools>=0.2",
 ]

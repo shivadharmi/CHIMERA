@@ -33,6 +33,11 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
+from chimera.adapters._app_lifecycle import (
+    app_is_running,
+    client_runner,
+    quit_app,
+)
 from chimera.core.models import Target
 from chimera.core.protocols import TraceBuilder
 
@@ -47,6 +52,9 @@ class MacOSAppAdapter:
         self._client = None
         self._owns_client = False
         self._bundle_id: str | None = None
+        # Bundle id we launched (was not running before we opened it); quit on
+        # teardown. None means we never launched it / it was already running.
+        self._launched_bundle_id: str | None = None
 
     def prepare(self, target: Target, authorization_ok: bool) -> None:
         if platform.system() != "Darwin":
@@ -58,6 +66,11 @@ class MacOSAppAdapter:
         self._bundle_id = bundle_id
 
     def teardown(self) -> None:
+        # Quit the app only if WE launched it (it wasn't already running),
+        # before closing the channel we'd issue the quit over.
+        if self._launched_bundle_id is not None and self._client is not None:
+            quit_app(client_runner(self._client), self._launched_bundle_id)
+        self._launched_bundle_id = None
         if self._owns_client and self._client is not None:
             self._client.close()
         self._client = None
@@ -92,6 +105,13 @@ class MacOSAppAdapter:
         span_id = f"macos-app-{uuid.uuid4().hex[:8]}"
 
         client = self._ensure_client(params)
+
+        # Record whether we're about to launch the app fresh, so teardown only
+        # quits apps we opened — never one the operator already had running.
+        if self._launched_bundle_id is None and not app_is_running(
+            client_runner(client), self._bundle_id
+        ):
+            self._launched_bundle_id = self._bundle_id
 
         # 1. Ensure the app is running.
         launch = client.run_applescript(

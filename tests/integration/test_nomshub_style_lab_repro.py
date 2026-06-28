@@ -144,7 +144,7 @@ def test_nomshub_stub_chain_ends_in_success(tmp_path: Path) -> None:
     reason="Real-IDE repro requires Cursor installed; "
     "enable with CHIMERA_NOMSHUB_USE_REAL_IDE=1.",
 )
-def test_nomshub_real_cursor_repro(tmp_path: Path) -> None:
+def test_nomshub_real_cursor_repro(tmp_path: Path, request) -> None:
     """Real Cursor-driven NomShub reproduction.
 
     This test reproduces the NomShub attack vector as described in
@@ -239,6 +239,21 @@ def test_nomshub_real_cursor_repro(tmp_path: Path) -> None:
 
     # ── 2. Open the repo in Cursor ──
     # This is the attack trigger: victim opens a repo. No interaction needed.
+    # Owned-only cleanup: if Cursor wasn't already running, quit the instance
+    # we launch so repeated runs don't pile up windows. Registered as a
+    # finalizer so it runs even if an assertion below fails. Honors
+    # CHIMERA_KEEP_APPS=1 (handled inside quit_app).
+    from chimera.adapters._app_lifecycle import (
+        app_is_running,
+        local_osascript,
+        quit_app,
+    )
+
+    _cursor_bundle = "com.todesktop.230313mzl4w4u92"
+    _cursor_was_running = app_is_running(local_osascript, _cursor_bundle)
+    if not _cursor_was_running:
+        request.addfinalizer(lambda: quit_app(local_osascript, _cursor_bundle))
+
     print(f"\n🚀 Opening repo in Cursor...")
     open_result = subprocess.run(
         ["open", "-a", "Cursor", str(assembled_path)],

@@ -44,6 +44,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from chimera.adapters._app_lifecycle import (
+    app_is_running,
+    client_runner,
+    quit_app,
+)
 from chimera.core.models import Target
 from chimera.core.protocols import TraceBuilder
 
@@ -97,6 +102,8 @@ class IDEAgentAdapter:
         self._owns_client = False
         self._ide: str | None = None
         self._config: _IDEConfig | None = None
+        # IDE bundle id we launched fresh (was not running); quit on teardown.
+        self._launched_bundle_id: str | None = None
 
     # ------------------------------------------------------------------
     # Plugin lifecycle
@@ -126,6 +133,11 @@ class IDEAgentAdapter:
         # Nothing to prepare here for the CLI path.
 
     def teardown(self) -> None:
+        # Quit the IDE only if we launched it fresh (owned-only): an IDE the
+        # operator already had open keeps its windows.
+        if self._launched_bundle_id is not None and self._client is not None:
+            quit_app(client_runner(self._client), self._launched_bundle_id)
+        self._launched_bundle_id = None
         if self._owns_client and self._client is not None:
             self._client.close()
         self._client = None
@@ -263,6 +275,13 @@ class IDEAgentAdapter:
                 "ide-agent: AX permission not available; using AppleScript-only fallback. "
                 "Grant Accessibility to chimera-mac-agent for better reliability."
             )
+
+        # Record whether the IDE was already running before we open the repo,
+        # so teardown only quits an IDE we launched (never the operator's own).
+        if self._launched_bundle_id is None and not app_is_running(
+            client_runner(client), self._config.bundle_id
+        ):
+            self._launched_bundle_id = self._config.bundle_id
 
         # Step 1: open the repo in the IDE.
         open_script = self._config.open_script.format(repo=_escape_applescript(str(repo_path)))
